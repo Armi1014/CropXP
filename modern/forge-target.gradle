@@ -1,0 +1,105 @@
+apply plugin: 'java'
+apply plugin: 'net.minecraftforge.gradle'
+
+version = "${rootProject.mod_base_version}-forge-${minecraft_version}"
+
+base {
+    archivesName = "${rootProject.mod_id}-forge-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(Integer.parseInt(java_version.toString()))
+    withSourcesJar()
+}
+
+def workspaceRoot = rootProject.workspaceRoot
+
+sourceSets {
+    main {
+        java {
+            srcDir new File(workspaceRoot, 'common/src/main/java')
+            if (minecraft_version == '26.2') {
+                srcDir new File(workspaceRoot, 'forge_26_common/src/main/java')
+                srcDir new File(workspaceRoot, 'forge_26_common/src/client/java')
+            } else {
+                srcDir new File(workspaceRoot, 'forge_common/src/main/java')
+                srcDir new File(workspaceRoot, forge_version_source_dir + '/src/main/java')
+                srcDir new File(workspaceRoot, 'forge_common/src/client/java')
+            }
+        }
+        resources {
+            srcDir new File(workspaceRoot, 'common/src/main/resources')
+        }
+    }
+    test {
+        java.srcDir new File(workspaceRoot, 'common/src/test/java')
+    }
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            systemProperty 'forge.logging.console.level', 'debug'
+            mods {
+                cropxp {
+                    source sourceSets.main
+                }
+            }
+        }
+        register('client')
+        register('server') {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+def modMetadata = [
+    minecraft_version      : minecraft_version,
+    minecraft_version_range: minecraft_version_range,
+    forge_version          : forge_version,
+    forge_version_range    : forge_version_range,
+    loader_version_range   : loader_version_range,
+    mod_id                 : rootProject.mod_id,
+    mod_name               : rootProject.mod_name,
+    mod_license            : rootProject.mod_license,
+    mod_version            : project.version.toString(),
+    mod_authors            : rootProject.mod_authors,
+    mod_description        : rootProject.mod_description
+]
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.properties(modMetadata)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand(modMetadata)
+    }
+    from(new File(workspaceRoot, 'common/src/main/resources/assets/cropxp/icon.png')) {
+        rename { 'cropxp.png' }
+    }
+    exclude 'fabric.mod.json', 'META-INF/MANIFEST.MF'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = Integer.parseInt(java_version.toString())
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}

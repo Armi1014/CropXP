@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest an improvement for CropXP
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: feature
+    attributes:
+      label: Proposed feature
+      description: Describe what you would like CropXP to do.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why would this be useful?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional—describe any workarounds or alternative designs.

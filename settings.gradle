@@ -1,0 +1,31 @@
+pluginManagement {
+    repositories {
+        maven {
+            url = "https://maven.fabricmc.net/"
+        }
+        maven {
+            url = "https://maven.neoforged.net/releases"
+        }
+        maven {
+            url = "https://maven.minecraftforge.net/"
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = "CropXP"
+
+include(
+    "fabric_1_20_1",
+    "fabric_1_21",
+    "fabric_1_21_1",
+    "fabric_1_21_11",
+    "forge_1_20_1",
+    "neoforge_1_21_1",
+    "neoforge_1_21_11"
+)

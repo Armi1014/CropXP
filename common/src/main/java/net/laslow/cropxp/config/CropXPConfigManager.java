@@ -1,0 +1,250 @@
+package net.laslow.cropxp.config;
+
+import com.google.gson.JsonParseException;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import net.laslow.cropxp.CropXPCommon;
+
+public final class CropXPConfigManager {
+    private static final int MAX_WARNING_COUNT = 32;
+    private static final int MAX_WARNING_CHARACTERS = 512;
+    private static final int MAX_STATUS_CHARACTERS = 4_096;
+    private final Path path;
+    private final CropConfigEnvironment environment;
+    private final Consumer<String> warningLogger;
+    private CropXPConfig current = new CropXPConfig();
+    private long revision = 1L;
+    private List<String> warnings = List.of();
+    private String diskBlockReason;
+
+    public CropXPConfigManager(Path path, CropConfigEnvironment environment, Consumer<String> warningLogger) {
+        this.path = Objects.requireNonNull(path, "path");
+        this.environment = Objects.requireNonNull(environment, "environment");
+        this.warningLogger = Objects.requireNonNull(warningLogger, "warningLogger");
+    }
+
+    public synchronized void load() {
+        if (!Files.exists(path)) {
+            CropXPConfig defaults = new CropXPConfig();
+            Validation validation = validate(defaults);
+            current = defaults;
+            warnings = validation.warnings();
+            diskBlockReason = null;
+            try {
+                writeAtomic(CropXPConfigCodec.toJson(defaults));
+            } catch (IOException exception) {
+                warningLogger.accept("Could not create " + path + ": " + exception.getMessage());
+            }
+            logWarnings(warnings);
+            return;
+        }
+
+        try {
+            long size = Files.size(path);
+            if (size > CropXPCommon.MAX_CONFIG_BYTES) {
+                rejectDiskFile("Configuration exceeds " + CropXPCommon.MAX_CONFIG_BYTES + " bytes.");
+                return;
+            }
+            String json = Files.readString(path, StandardCharsets.UTF_8);
+            CropXPConfig candidate = CropXPConfigCodec.parse(json);
+            Validation validation = validate(candidate);
+            if (!validation.errors().isEmpty()) {
+                rejectDiskFile(summarize(validation.errors(), MAX_STATUS_CHARACTERS));
+                return;
+            }
+            current = candidate;
+            warnings = validation.warnings();
+            diskBlockReason = null;
+            revision++;
+            logWarnings(warnings);
+        } catch (IOException | RuntimeException exception) {
+            rejectDiskFile(exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage());
+        }
+    }
+
+    public synchronized Snapshot snapshot(boolean canEdit) {
+        return new Snapshot(CropXPConfigCodec.toJson(current), revision, canEdit && diskBlockReason == null, warnings, diskBlockReason);
+    }
+
+    public synchronized CropXPConfig current() {
+        return CropXPConfigCodec.copy(current);
+    }
+
+    /**
+     * Returns the current immutable-in-practice runtime instance for hot gameplay paths.
+     * Callers must never mutate the returned DTO.
+     */
+    public synchronized CropXPConfig currentView() {
+        return current;
+    }
+
+    public synchronized UpdateResult applyUpdate(long expectedRevision, String json) {
+        if (diskBlockReason != null) {
+            return UpdateResult.failure(revision, "CropXP will not overwrite the invalid file: " + diskBlockReason);
+        }
+        if (expectedRevision != revision) {
+            return UpdateResult.failure(revision, "Configuration changed on the server. Reopen the screen and try again.");
+        }
+        if (json == null || json.getBytes(StandardCharsets.UTF_8).length > CropXPCommon.MAX_CONFIG_BYTES) {
+            return UpdateResult.failure(revision, "Configuration payload is empty or too large.");
+        }
+
+        CropXPConfig candidate;
+        try {
+            candidate = CropXPConfigCodec.parse(json);
+        } catch (RuntimeException exception) {
+            return UpdateResult.failure(revision, "Invalid JSON: " + safeMessage(exception));
+        }
+        Validation validation = validate(candidate);
+        if (!validation.errors().isEmpty()) {
+            return UpdateResult.failure(revision, summarize(validation.errors(), MAX_STATUS_CHARACTERS));
+        }
+
+        String canonicalJson = CropXPConfigCodec.toJson(candidate);
+        try {
+            writeAtomic(canonicalJson);
+        } catch (IOException exception) {
+            return UpdateResult.failure(revision, "Could not save configuration: " + safeMessage(exception));
+        }
+
+        current = candidate;
+        warnings = validation.warnings();
+        revision++;
+        logWarnings(warnings);
+        return UpdateResult.success(revision, canonicalJson, warnings);
+    }
+
+    public Path path() {
+        return path;
+    }
+
+    private Validation validate(CropXPConfig config) {
+        List<String> errors = new ArrayList<>(CropXPConfigValidator.validate(config));
+        if (CropXPConfigCodec.toJson(config).getBytes(StandardCharsets.UTF_8).length > CropXPCommon.MAX_CONFIG_BYTES) {
+            errors.add("Canonical configuration exceeds " + CropXPCommon.MAX_CONFIG_BYTES + " bytes.");
+        }
+        List<String> environmentWarnings = new ArrayList<>();
+        if (errors.isEmpty()) {
+            CropConfigEnvironment.Inspection inspection = environment.inspect(config);
+            errors.addAll(inspection.errors());
+            environmentWarnings.addAll(inspection.warnings());
+        }
+        return new Validation(List.copyOf(errors), sanitizeWarnings(environmentWarnings));
+    }
+
+    private void rejectDiskFile(String reason) {
+        diskBlockReason = reason == null || reason.isBlank()
+            ? "Unknown configuration error."
+            : truncate(reason, MAX_STATUS_CHARACTERS);
+        warningLogger.accept("Leaving invalid CropXP configuration untouched at " + path + ": " + diskBlockReason);
+    }
+
+    private void writeAtomic(String json) throws IOException {
+        Path parent = path.toAbsolutePath().getParent();
+        if (parent == null) {
+            throw new IOException("Configuration path has no parent directory.");
+        }
+        Files.createDirectories(parent);
+        Path temporary = Files.createTempFile(parent, "cropxp-", ".tmp");
+        try {
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) {
+                    channel.write(buffer);
+                }
+                channel.force(true);
+            }
+            if (Files.exists(path)) {
+                Files.copy(path, backupPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+            }
+            try {
+                Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private Path backupPath() {
+        return path.resolveSibling(path.getFileName() + ".bak");
+    }
+
+    private void logWarnings(List<String> warningMessages) {
+        warningMessages.forEach(warningLogger);
+    }
+
+    private static String safeMessage(Exception exception) {
+        String message = exception.getMessage();
+        return message == null || message.isBlank()
+            ? exception.getClass().getSimpleName()
+            : truncate(message, MAX_STATUS_CHARACTERS);
+    }
+
+    private static List<String> sanitizeWarnings(List<String> warningMessages) {
+        List<String> sanitized = new ArrayList<>();
+        int count = Math.min(warningMessages.size(), MAX_WARNING_COUNT);
+        for (int index = 0; index < count; index++) {
+            sanitized.add(truncate(warningMessages.get(index), MAX_WARNING_CHARACTERS));
+        }
+        if (warningMessages.size() > count) {
+            sanitized.add((warningMessages.size() - count) + " additional warning(s) omitted.");
+        }
+        return List.copyOf(sanitized);
+    }
+
+    private static String summarize(List<String> messages, int maximumCharacters) {
+        StringBuilder summary = new StringBuilder();
+        for (String message : messages) {
+            if (!summary.isEmpty()) {
+                summary.append(' ');
+            }
+            int remaining = maximumCharacters - summary.length();
+            if (remaining <= 0) {
+                break;
+            }
+            summary.append(truncate(message, remaining));
+        }
+        return truncate(summary.toString(), maximumCharacters);
+    }
+
+    private static String truncate(String value, int maximumCharacters) {
+        return value.length() <= maximumCharacters ? value : value.substring(0, maximumCharacters);
+    }
+
+    private record Validation(List<String> errors, List<String> warnings) {
+    }
+
+    public record Snapshot(String json, long revision, boolean canEdit, List<String> warnings, String unavailableReason) {
+        public Snapshot {
+            warnings = List.copyOf(warnings);
+        }
+    }
+
+    public record UpdateResult(boolean success, long revision, String json, String message, List<String> warnings) {
+        public UpdateResult {
+            warnings = List.copyOf(warnings);
+        }
+
+        public static UpdateResult success(long revision, String json, List<String> warnings) {
+            return new UpdateResult(true, revision, json, "CropXP configuration saved.", warnings);
+        }
+
+        public static UpdateResult failure(long revision, String message) {
+            return new UpdateResult(false, revision, null, message, List.of());
+        }
+    }
+}

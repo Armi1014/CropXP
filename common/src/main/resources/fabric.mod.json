@@ -1,0 +1,39 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${mod_version}",
+    "name": "${mod_name}",
+    "description": "${mod_description}",
+    "authors": [
+        "Armi1014"
+    ],
+    "contact": {
+        "homepage": "https://github.com/Armi1014/CropXP",
+        "sources": "https://github.com/Armi1014/CropXP",
+        "issues": "https://github.com/Armi1014/CropXP/issues"
+    },
+    "license": "CC0-1.0",
+    "icon": "assets/cropxp/icon.png",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "net.laslow.cropxp.CropXP"
+        ],
+        "client": [
+            "net.laslow.cropxp.client.CropXPClient"
+        ],
+        "modmenu": [
+            "net.laslow.cropxp.client.CropXPModMenu"
+        ]
+    },
+    "depends": {
+        "fabricloader": ">=${loader_version}",
+        "minecraft": "${minecraft_version}",
+        "java": ">=${java_version}",
+        "fabric-api": "*",
+        "cloth-config": ">=${cloth_config_version}"
+    },
+    "suggests": {
+        "modmenu": "*"
+    }
+}

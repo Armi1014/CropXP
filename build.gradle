@@ -1,0 +1,188 @@
+import org.gradle.api.GradleException
+
+plugins {
+    id 'base'
+    id 'fabric-loom' version '1.13.4' apply false
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)' apply false
+    id 'net.neoforged.moddev' version '2.0.141' apply false
+    id 'com.modrinth.minotaur' version '2.+' apply false
+}
+
+allprojects {
+    group = 'net.laslow'
+}
+
+ext {
+    modrinthPublishProjectPaths = [
+        ':fabric_1_20_1',
+        ':fabric_1_21',
+        ':fabric_1_21_1',
+        ':fabric_1_21_11',
+        ':forge_1_20_1',
+        ':neoforge_1_21_1',
+        ':neoforge_1_21_11'
+    ] as Set
+
+    resolveModrinthProjectId = {
+        def value = findProperty('modrinth_project_id')?.toString()?.trim()
+        value ? value : null
+    }
+
+    resolveModrinthVersionType = {
+        def value = findProperty('modrinth_version_type')?.toString()?.trim()?.toLowerCase(Locale.ROOT)
+        value ? value : 'release'
+    }
+
+    isModrinthDebugEnabled = {
+        def value = findProperty('modrinthDebug')?.toString()
+        value != null && value.toBoolean()
+    }
+
+    resolveModrinthChangelogFile = {
+        def rawPath = findProperty('modrinthChangelogFile')?.toString()?.trim()
+        rawPath ? file(rawPath) : null
+    }
+
+    validateModrinthPublishConfig = { Project targetProject ->
+        def projectId = rootProject.ext.resolveModrinthProjectId()
+        if (!projectId) {
+            throw new GradleException(
+                "Missing Modrinth project ID. Set modrinth_project_id in gradle.properties or pass -Pmodrinth_project_id=<slug>."
+            )
+        }
+
+        def token = System.getenv('MODRINTH_TOKEN')?.trim()
+        if (!token) {
+            throw new GradleException('Missing MODRINTH_TOKEN environment variable.')
+        }
+
+        def changelogFile = rootProject.ext.resolveModrinthChangelogFile()
+        if (changelogFile == null) {
+            throw new GradleException(
+                "Missing changelog file. Pass -PmodrinthChangelogFile=<path-to-markdown> when running ${targetProject.path}:modrinth."
+            )
+        }
+        if (!changelogFile.exists() || !changelogFile.isFile()) {
+            throw new GradleException("Modrinth changelog file does not exist: ${changelogFile}")
+        }
+        if (!changelogFile.canRead()) {
+            throw new GradleException("Modrinth changelog file is not readable: ${changelogFile}")
+        }
+
+        def changelog = changelogFile.getText('UTF-8').trim()
+        if (!changelog) {
+            throw new GradleException("Modrinth changelog file is empty: ${changelogFile}")
+        }
+
+        def versionType = rootProject.ext.resolveModrinthVersionType()
+        if (!(versionType in ['release', 'beta', 'alpha'])) {
+            throw new GradleException(
+                "Unsupported Modrinth version type '${versionType}'. Expected one of: release, beta, alpha."
+            )
+        }
+
+        [
+            projectId  : projectId,
+            token      : token,
+            changelog  : changelog,
+            versionType: versionType,
+            debugMode  : rootProject.ext.isModrinthDebugEnabled()
+        ]
+    }
+}
+
+tasks.register('buildAllTargets') {
+    group = 'build'
+    description = 'Builds every supported Fabric, Forge, and NeoForge target.'
+    dependsOn(
+        ':fabric_1_20_1:build',
+        ':fabric_1_21:build',
+        ':fabric_1_21_1:build',
+        ':fabric_1_21_11:build',
+        ':forge_1_20_1:build',
+        ':neoforge_1_21_1:build',
+        ':neoforge_1_21_11:build'
+    )
+}
+
+tasks.register('cleanAllTargets') {
+    group = 'build'
+    description = 'Deletes build outputs for every supported target.'
+    dependsOn(
+        ':fabric_1_20_1:clean',
+        ':fabric_1_21:clean',
+        ':fabric_1_21_1:clean',
+        ':fabric_1_21_11:clean',
+        ':forge_1_20_1:clean',
+        ':neoforge_1_21_1:clean',
+        ':neoforge_1_21_11:clean'
+    )
+}
+
+tasks.register('runClient_1_20_1') {
+    group = 'fabric'
+    description = 'Runs the Fabric 1.20.1 development client.'
+    dependsOn(':fabric_1_20_1:runClient')
+}
+
+tasks.register('runClient_1_21') {
+    group = 'fabric'
+    description = 'Runs the Fabric 1.21 development client.'
+    dependsOn(':fabric_1_21:runClient')
+}
+
+tasks.register('runClient_1_21_1') {
+    group = 'fabric'
+    description = 'Runs the Fabric 1.21.1 development client.'
+    dependsOn(':fabric_1_21_1:runClient')
+}
+
+tasks.register('runClient_1_21_11') {
+    group = 'fabric'
+    description = 'Runs the Fabric 1.21.11 development client.'
+    dependsOn(':fabric_1_21_11:runClient')
+}
+
+tasks.register('runClient_forge_1_20_1') {
+    group = 'forge'
+    description = 'Runs the Forge 1.20.1 development client.'
+    dependsOn(':forge_1_20_1:runClient')
+}
+
+tasks.register('runClient_neoforge_1_21_1') {
+    group = 'neoforge'
+    description = 'Runs the NeoForge 1.21.1 development client.'
+    dependsOn(':neoforge_1_21_1:runClient')
+}
+
+tasks.register('runClient_neoforge_1_21_11') {
+    group = 'neoforge'
+    description = 'Runs the NeoForge 1.21.11 development client.'
+    dependsOn(':neoforge_1_21_11:runClient')
+}
+
+tasks.register('publishModrinthAll') {
+    group = 'publishing'
+    description = 'Builds and uploads the public CropXP target matrix to Modrinth.'
+    dependsOn('buildAllTargets')
+    dependsOn(rootProject.ext.modrinthPublishProjectPaths.collect { "${it}:modrinth" })
+}
+
+gradle.projectsEvaluated {
+    def uploadOrder = [
+        ':fabric_1_21:modrinth',
+        ':fabric_1_20_1:modrinth',
+        ':fabric_1_21_1:modrinth',
+        ':fabric_1_21_11:modrinth',
+        ':forge_1_20_1:modrinth',
+        ':neoforge_1_21_1:modrinth',
+        ':neoforge_1_21_11:modrinth'
+    ].collect { tasks.getByPath(it) }
+
+    uploadOrder.each { uploadTask ->
+        uploadTask.mustRunAfter(tasks.named('buildAllTargets'))
+    }
+    for (int index = 1; index < uploadOrder.size(); index++) {
+        uploadOrder[index].mustRunAfter(uploadOrder[index - 1])
+    }
+}

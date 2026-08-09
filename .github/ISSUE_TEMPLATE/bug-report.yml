@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a reproducible problem with CropXP
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve CropXP. Please search existing issues before submitting a new one.
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - Fabric
+        - Forge
+        - NeoForge
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: "Example: 1.21.1"
+    validations:
+      required: true
+  - type: input
+    id: cropxp
+    attributes:
+      label: CropXP version
+      placeholder: "Example: 1.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Explain what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a world...
+        2. Break or harvest...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or crash report
+      description: Drag the log or crash-report file here. Do not paste account tokens or other secrets.
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other installed mods
+      description: Include versions when possible, or say "none".
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for this problem.
+          required: true
+        - label: I tested with the correct CropXP file for my Minecraft version and loader.
+          required: true

@@ -1,0 +1,133 @@
+apply plugin: 'java'
+apply plugin: 'net.minecraftforge.gradle'
+
+version = "${mod_base_version}-forge-${minecraft_version}"
+
+base {
+    archivesName = "${mod_id}-forge-${minecraft_version}"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(Integer.parseInt(java_version.toString()))
+    }
+    withSourcesJar()
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir rootProject.file('common/src/main/java')
+            srcDir rootProject.file('forge_common/src/main/java')
+            srcDir rootProject.file(project.forge_version_source_dir + '/src/main/java')
+        }
+        resources {
+            srcDir rootProject.file('common/src/main/resources')
+        }
+    }
+    client {
+        java {
+            srcDir rootProject.file('forge_common/src/client/java')
+        }
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+    test {
+        java {
+            srcDir rootProject.file('common/src/test/java')
+        }
+    }
+}
+
+configurations {
+    clientImplementation.extendsFrom implementation
+    clientCompileOnly.extendsFrom compileOnly
+    clientRuntimeOnly.extendsFrom runtimeOnly
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" {
+                    source sourceSets.client
+                }
+            }
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+}
+
+def modMetadata = [
+    minecraft_version      : minecraft_version,
+    minecraft_version_range: minecraft_version_range,
+    forge_version          : forge_version,
+    forge_version_range    : forge_version_range,
+    loader_version_range   : loader_version_range,
+    mod_id                 : mod_id,
+    mod_name               : mod_name,
+    mod_license            : mod_license,
+    mod_version            : project.version.toString(),
+    mod_authors            : mod_authors,
+    mod_description        : mod_description
+]
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.properties(modMetadata)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand(modMetadata)
+    }
+    from(rootProject.file('common/src/main/resources/assets/cropxp/icon.png')) {
+        rename { 'cropxp.png' }
+    }
+    exclude 'fabric.mod.json', 'META-INF/MANIFEST.MF'
+}
+
+tasks.named('jar', Jar).configure {
+    from(sourceSets.client.output)
+    finalizedBy 'reobfJar'
+}
+
+tasks.named('sourcesJar', Jar).configure {
+    from(sourceSets.client.allSource)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = Integer.parseInt(java_version.toString())
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+if (project.path in rootProject.ext.modrinthPublishProjectPaths) {
+    ext.modrinthLoader = 'forge'
+    ext.modrinthUploadTaskName = 'jar'
+    apply from: rootProject.file('gradle/modrinth-target.gradle')
+}

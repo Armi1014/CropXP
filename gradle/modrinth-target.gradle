@@ -1,0 +1,76 @@
+import groovy.json.JsonSlurper
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+
+apply plugin: 'com.modrinth.minotaur'
+
+tasks.register('validateModrinthPublishConfig') {
+    group = 'publishing'
+    description = 'Validates Modrinth credentials and release metadata before upload.'
+    outputs.upToDateWhen { false }
+
+    doLast {
+        rootProject.ext.validateModrinthPublishConfig(project)
+    }
+}
+
+tasks.register('validateNoExistingModrinthVersion') {
+    group = 'publishing'
+    description = 'Stops publication when this exact version number already exists on Modrinth.'
+    dependsOn(tasks.named('validateModrinthPublishConfig'))
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def config = rootProject.ext.validateModrinthPublishConfig(project)
+        def encodedProjectId = URLEncoder.encode(config.projectId, StandardCharsets.UTF_8)
+        def connection = new URL("https://api.modrinth.com/v2/project/${encodedProjectId}/version").openConnection()
+        connection.setRequestProperty('User-Agent', 'CropXP-development/1.1.0')
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 20_000
+        def versions = connection.inputStream.withReader('UTF-8') { reader -> new JsonSlurper().parse(reader) }
+        if (versions.any { it.version_number == project.version.toString() }) {
+            throw new GradleException("Modrinth already contains version ${project.version}; refusing to upload a duplicate.")
+        }
+    }
+}
+
+def modrinthConfig = providers.provider {
+    rootProject.ext.validateModrinthPublishConfig(project)
+}
+
+modrinth {
+    detectLoaders = false
+    autoAddDependsOn = true
+    getProjectId().set(modrinthConfig.map { it.projectId })
+    getToken().set(modrinthConfig.map { it.token })
+    getChangelog().set(modrinthConfig.map { it.changelog })
+    getVersionNumber().set(providers.provider { project.version.toString() })
+    getVersionName().set(providers.provider {
+        def loaderName = [fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge'][project.ext.modrinthLoader]
+        "${mod_name} ${loaderName} ${minecraft_version}"
+    })
+    getVersionType().set(modrinthConfig.map { it.versionType })
+    getDebugMode().set(modrinthConfig.map { it.debugMode })
+    uploadFile = tasks.named(project.ext.modrinthUploadTaskName)
+    gameVersions = [minecraft_version]
+    loaders = [project.ext.modrinthLoader]
+}
+
+if (project.ext.has('modrinthDependencyProjects') && project.ext.modrinthDependencyProjects) {
+    modrinth {
+        dependencies {
+            project.ext.modrinthDependencyProjects.each { dependencyProject ->
+                required.project(dependencyProject)
+            }
+            if (project.ext.has('modrinthOptionalDependencyProjects')) {
+                project.ext.modrinthOptionalDependencyProjects.each { dependencyProject ->
+                    optional.project(dependencyProject)
+                }
+            }
+        }
+    }
+}
+
+tasks.named('modrinth') {
+    dependsOn(tasks.named('validateNoExistingModrinthVersion'))
+}

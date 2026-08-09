@@ -1,0 +1,7 @@
+ext.minecraft_version = '26.2'
+ext.minecraft_version_range = '[26.2]'
+ext.neo_version = '26.2.0.54-beta'
+ext.loader_version_range = '[1,)'
+ext.java_version = 25
+
+apply from: rootProject.file('neoforge-target.gradle')
