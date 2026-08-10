@@ -87,3 +87,8 @@ tasks.withType(JavaCompile).configureEach {
     options.release = Integer.parseInt(java_version.toString())
 }
 tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+ext.modrinthLoader = 'neoforge'
+ext.modrinthUploadTaskName = 'jar'
+ext.modrinthDependencyProjects = []
+apply from: new File(workspaceRoot, 'gradle/modrinth-target.gradle')

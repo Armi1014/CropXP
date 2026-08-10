@@ -1,5 +1,7 @@
 # CropXP
 
+[![Build and test](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml/badge.svg)](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml)
+
 CropXP awards configurable experience when players harvest mature vanilla or modded crops. Version 1.1.0 is server-authoritative and supports Fabric, Forge, and NeoForge without requiring every connecting client to install the mod.
 
 [Download on Modrinth](https://modrinth.com/mod/agricultureplus) · [Report a bug or request a feature](https://github.com/Armi1014/CropXP/issues)
@@ -129,20 +131,33 @@ Loader-specific `runServer` tasks are also available. Development servers stop a
 
 ## Modrinth publication
 
-`Publish-Modrinth-1.1.0.ps1` publishes the original seven-target 1.1.0 release matrix. It performs a clean build, updates the project to CC0-1.0/client-optional/server-required, checks live version numbers before every upload, publishes Fabric 1.21 as the canary, and then uploads the other six sequentially. It stops at the first failure, reports the partial publication state, and supports safe resumed publishing.
+`Publish-Modrinth.ps1` publishes the complete eleven-target release matrix for the version supplied with `-ReleaseVersion`. It performs both clean builds, updates the project to CC0-1.0/client-optional/server-required, and checks live version numbers before every upload. It stops at the first failure, reports the exact partial state, and supports safe resumed publishing.
 
 Dry-run the complete payload first:
 
 ```powershell
-.\Publish-Modrinth-1.1.0.ps1 -DryRun
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -DryRun
+```
+
+After a partial publication, use resume mode so versions already visible on Modrinth are skipped:
+
+```powershell
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -DryRun -Resume
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -Resume
 ```
 
 Live publication:
 
 ```powershell
-.\Publish-Modrinth-1.1.0.ps1
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1
 ```
 
 The token is read from `MODRINTH_TOKEN`, the temporary `%USERPROFILE%\.codex\modrinth-token.tmp`, or the Windows DPAPI-encrypted `%USERPROFILE%\.codex\modrinth-token.dpapi`; it is never stored in the project.
+
+## GitHub Actions
+
+`Build and test` runs automatically for pushes to `main` and for pull requests. Its two parallel jobs build and test the seven standard targets and four modern targets, then retain the release JARs as downloadable workflow artifacts for 14 days.
+
+`Release to Modrinth` is manual-only. Before using it, create a GitHub environment named `modrinth-release`, add an environment secret named `MODRINTH_TOKEN`, and optionally require approval for that environment. Update `MODRINTH_CHANGELOG.md`, then run the workflow from the repository's Actions page. Dry-run is enabled by default; a live run requires dry-run to be disabled and the confirmation value to be exactly `PUBLISH`.
 
 CropXP is released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).

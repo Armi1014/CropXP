@@ -1,3 +1,5 @@
+import org.gradle.api.GradleException
+
 plugins {
     id 'base'
     id 'net.minecraftforge.gradle' version '7.0.17' apply false
@@ -14,10 +16,56 @@ ext {
     workspaceRoot = rootProject.projectDir.parentFile
     mod_id = 'cropxp'
     mod_name = 'CropXP'
-    mod_base_version = '1.1.0'
+    mod_base_version = findProperty('mod_base_version')?.toString()?.trim() ?: '1.1.0'
     mod_description = 'Configurable XP rewards for breaking or right-click harvesting vanilla and modded crops.'
     mod_authors = 'Armi1014'
     mod_license = 'CC0-1.0'
+
+    resolveModrinthProjectId = {
+        def value = findProperty('modrinth_project_id')?.toString()?.trim()
+        value ? value : null
+    }
+    resolveModrinthVersionType = {
+        def value = findProperty('modrinth_version_type')?.toString()?.trim()?.toLowerCase(Locale.ROOT)
+        value ? value : 'release'
+    }
+    isModrinthDebugEnabled = {
+        def value = findProperty('modrinthDebug')?.toString()
+        value != null && value.toBoolean()
+    }
+    resolveModrinthChangelogFile = {
+        def rawPath = findProperty('modrinthChangelogFile')?.toString()?.trim()
+        rawPath ? file(rawPath) : null
+    }
+    validateModrinthPublishConfig = { Project targetProject ->
+        def projectId = rootProject.ext.resolveModrinthProjectId()
+        if (!projectId) {
+            throw new GradleException('Missing Modrinth project ID. Pass -Pmodrinth_project_id=<slug>.')
+        }
+        def token = System.getenv('MODRINTH_TOKEN')?.trim()
+        if (!token) {
+            throw new GradleException('Missing MODRINTH_TOKEN environment variable.')
+        }
+        def changelogFile = rootProject.ext.resolveModrinthChangelogFile()
+        if (changelogFile == null || !changelogFile.isFile() || !changelogFile.canRead()) {
+            throw new GradleException("Missing or unreadable Modrinth changelog file: ${changelogFile}")
+        }
+        def changelog = changelogFile.getText('UTF-8').trim()
+        if (!changelog) {
+            throw new GradleException("Modrinth changelog file is empty: ${changelogFile}")
+        }
+        def versionType = rootProject.ext.resolveModrinthVersionType()
+        if (!(versionType in ['release', 'beta', 'alpha'])) {
+            throw new GradleException("Unsupported Modrinth version type '${versionType}'.")
+        }
+        [
+            projectId: projectId,
+            token: token,
+            changelog: changelog,
+            versionType: versionType,
+            debugMode: rootProject.ext.isModrinthDebugEnabled()
+        ]
+    }
 }
 
 tasks.register('buildModernTargets') {

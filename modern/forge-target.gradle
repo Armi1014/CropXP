@@ -103,3 +103,8 @@ tasks.withType(JavaCompile).configureEach {
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
 }
+
+ext.modrinthLoader = 'forge'
+ext.modrinthUploadTaskName = 'jar'
+ext.modrinthDependencyProjects = []
+apply from: new File(workspaceRoot, 'gradle/modrinth-target.gradle')

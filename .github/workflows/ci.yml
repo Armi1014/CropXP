@@ -1,0 +1,79 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cropxp-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standard-targets:
+    name: Standard targets (7)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+
+      - name: Build and test standard targets
+        shell: pwsh
+        run: .\gradlew.bat cleanAllTargets buildAllTargets --no-daemon
+
+      - name: Upload standard release JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: cropxp-standard-${{ github.sha }}
+          path: |
+            **/build/libs/*.jar
+            !**/build/libs/*-sources.jar
+            !**/build/libs/*-dev.jar
+          if-no-files-found: error
+          retention-days: 14
+
+  modern-targets:
+    name: Modern targets (4)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+
+      - name: Build and test modern targets
+        shell: pwsh
+        run: .\modern\gradlew.bat -p modern clean buildModernTargets --no-daemon
+
+      - name: Upload modern release JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: cropxp-modern-${{ github.sha }}
+          path: |
+            **/build/libs/*.jar
+            !**/build/libs/*-sources.jar
+            !**/build/libs/*-dev.jar
+          if-no-files-found: error
+          retention-days: 14

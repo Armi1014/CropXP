@@ -43,6 +43,9 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     implementation "me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}"
     compileOnly "com.terraformersmc:modmenu:${mod_menu_version}"
+    if (project.hasProperty('includeModMenuRuntime')) {
+        clientRuntimeOnly "com.terraformersmc:modmenu:${mod_menu_version}"
+    }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
@@ -69,3 +72,9 @@ tasks.withType(JavaCompile).configureEach {
     options.release = Integer.parseInt(java_version.toString())
 }
 tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+ext.modrinthLoader = 'fabric'
+ext.modrinthUploadTaskName = 'jar'
+ext.modrinthDependencyProjects = ['fabric-api', 'cloth-config']
+ext.modrinthOptionalDependencyProjects = ['modmenu']
+apply from: new File(workspaceRoot, 'gradle/modrinth-target.gradle')

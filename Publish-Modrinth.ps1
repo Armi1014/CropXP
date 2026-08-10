@@ -1,5 +1,8 @@
 [CmdletBinding()]
 param(
+    [Parameter(Mandatory)]
+    [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$')]
+    [string]$ReleaseVersion,
     [string]$ProjectId = 'agricultureplus',
     [string]$ChangelogFile = (Join-Path $PSScriptRoot 'MODRINTH_CHANGELOG.md'),
     [string]$TokenFile = (Join-Path $env:USERPROFILE '.codex\modrinth-token.tmp'),
@@ -10,23 +13,34 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$userAgent = 'CropXP-development/1.1.0'
+$userAgent = "CropXP-development/$ReleaseVersion"
 $previousToken = $env:MODRINTH_TOKEN
 
 $targets = @(
-    [pscustomobject]@{ Project = 'fabric_1_21'; Version = '1.1.0-fabric-1.21' },
-    [pscustomobject]@{ Project = 'fabric_1_20_1'; Version = '1.1.0-fabric-1.20.1' },
-    [pscustomobject]@{ Project = 'fabric_1_21_1'; Version = '1.1.0-fabric-1.21.1' },
-    [pscustomobject]@{ Project = 'fabric_1_21_11'; Version = '1.1.0-fabric-1.21.11' },
-    [pscustomobject]@{ Project = 'forge_1_20_1'; Version = '1.1.0-forge-1.20.1' },
-    [pscustomobject]@{ Project = 'neoforge_1_21_1'; Version = '1.1.0-neoforge-1.21.1' },
-    [pscustomobject]@{ Project = 'neoforge_1_21_11'; Version = '1.1.0-neoforge-1.21.11' }
+    [pscustomobject]@{ Project = 'fabric_1_21'; Version = "$ReleaseVersion-fabric-1.21"; Modern = $false },
+    [pscustomobject]@{ Project = 'fabric_1_20_1'; Version = "$ReleaseVersion-fabric-1.20.1"; Modern = $false },
+    [pscustomobject]@{ Project = 'fabric_1_21_1'; Version = "$ReleaseVersion-fabric-1.21.1"; Modern = $false },
+    [pscustomobject]@{ Project = 'fabric_1_21_11'; Version = "$ReleaseVersion-fabric-1.21.11"; Modern = $false },
+    [pscustomobject]@{ Project = 'forge_1_20_1'; Version = "$ReleaseVersion-forge-1.20.1"; Modern = $false },
+    [pscustomobject]@{ Project = 'neoforge_1_21_1'; Version = "$ReleaseVersion-neoforge-1.21.1"; Modern = $false },
+    [pscustomobject]@{ Project = 'neoforge_1_21_11'; Version = "$ReleaseVersion-neoforge-1.21.11"; Modern = $false },
+    [pscustomobject]@{ Project = 'fabric_26_2'; Version = "$ReleaseVersion-fabric-26.2"; Modern = $true },
+    [pscustomobject]@{ Project = 'forge_1_21_1'; Version = "$ReleaseVersion-forge-1.21.1"; Modern = $true },
+    [pscustomobject]@{ Project = 'forge_26_2'; Version = "$ReleaseVersion-forge-26.2"; Modern = $true },
+    [pscustomobject]@{ Project = 'neoforge_26_2'; Version = "$ReleaseVersion-neoforge-26.2"; Modern = $true }
 )
 
 function Invoke-CropXPGradle {
-    param([string[]]$Arguments)
+    param(
+        [string[]]$Arguments,
+        [switch]$Modern
+    )
 
-    & (Join-Path $PSScriptRoot 'gradlew.bat') @Arguments
+    if ($Modern) {
+        & (Join-Path $PSScriptRoot 'modern\gradlew.bat') '-p' (Join-Path $PSScriptRoot 'modern') @Arguments
+    } else {
+        & (Join-Path $PSScriptRoot 'gradlew.bat') @Arguments
+    }
     if ($LASTEXITCODE -ne 0) {
         throw "Gradle failed with exit code $LASTEXITCODE while running: $($Arguments -join ' ')"
     }
@@ -94,7 +108,8 @@ try {
         throw "Changelog file not found: $ChangelogFile"
     }
 
-    Invoke-CropXPGradle -Arguments @('cleanAllTargets', 'buildAllTargets', '--no-daemon')
+    Invoke-CropXPGradle -Arguments @('cleanAllTargets', 'buildAllTargets', "-Pmod_base_version=$ReleaseVersion", '--no-daemon')
+    Invoke-CropXPGradle -Modern -Arguments @('clean', 'buildModernTargets', "-Pmod_base_version=$ReleaseVersion", '--no-daemon')
 
     foreach ($target in $targets) {
         if ($Resume -and $VerifiedPublishedVersion -contains $target.Version) {
@@ -113,13 +128,14 @@ try {
             ":$($target.Project):modrinth",
             "-Pmodrinth_project_id=$ProjectId",
             "-PmodrinthChangelogFile=$ChangelogFile",
+            "-Pmod_base_version=$ReleaseVersion",
             '-PmodrinthDebug=true',
             '--no-daemon'
-        )
+        ) -Modern:$target.Modern
     }
 
     if ($DryRun) {
-        Write-Host 'All seven Modrinth upload payloads passed their dry-run.'
+        Write-Host 'All eleven Modrinth upload payloads passed their dry-run.'
     } else {
         $metadata = @{
             license_id = 'CC0-1.0'
@@ -149,8 +165,9 @@ try {
                 ":$($target.Project):modrinth",
                 "-Pmodrinth_project_id=$ProjectId",
                 "-PmodrinthChangelogFile=$ChangelogFile",
+                "-Pmod_base_version=$ReleaseVersion",
                 '--no-daemon'
-            )
+            ) -Modern:$target.Modern
             $uploaded = Wait-ModrinthVersion -VersionNumber $target.Version
             if ($null -eq $uploaded) {
                 throw "Modrinth did not return $($target.Version) after waiting 60 seconds for upload propagation."
@@ -165,10 +182,10 @@ try {
             Get-ModrinthVersion -VersionNumber $_.Version
         } | Where-Object { $null -ne $_ } | Select-Object version_number, id, date_published)
         if ($partial) {
-            Write-Host 'CropXP 1.1.0 versions currently visible on Modrinth:'
+            Write-Host "CropXP $ReleaseVersion versions currently visible on Modrinth:"
             $partial | Format-Table -AutoSize
         } else {
-            Write-Host 'No CropXP 1.1.0 versions are currently visible on Modrinth.'
+            Write-Host "No CropXP $ReleaseVersion versions are currently visible on Modrinth."
         }
     } catch {
         Write-Warning 'Could not query the final partial publication state.'

@@ -20,7 +20,7 @@
 6. Mods-screen Configure buttons edit the local file from the title screen; `/cropxp config` is editable for the singleplayer owner and read-only on dedicated servers.
 7. Dedicated Fabric, Forge, and NeoForge servers start; Forge/NeoForge do not contain or require Cloth Config.
 8. Unmodded client compatibility is smoke-tested for each server loader.
-9. `Publish-Modrinth-1.1.0.ps1 -DryRun` succeeds before its live invocation.
+9. `Publish-Modrinth.ps1 -ReleaseVersion <version> -DryRun` succeeds before its live invocation.
 
 ## Recovery context
 
