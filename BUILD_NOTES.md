@@ -12,7 +12,7 @@
 
 ## Required checks before release
 
-1. `.\gradlew.bat cleanAllTargets buildAllTargets` and `.\modern\gradlew.bat -p modern clean buildModernTargets` succeed on JDK 25.
+1. `.\gradlew.bat cleanAllTargets buildAllTargets` succeeds on JDK 21 and `.\modern\gradlew.bat -p modern clean buildModernTargets` succeeds on JDK 25.
 2. All common JUnit tests pass.
 3. Every client reaches the main menu with its declared GUI dependencies.
 4. Fabric command UI works without Mod Menu; optional Mod Menu integration works when installed.
