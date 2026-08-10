@@ -100,7 +100,7 @@ Run `/cropxp config` while connected to inspect the active world's authoritative
 
 ## Build and test
 
-Use JDK 25 to build the complete matrix. The targets themselves use Java 17 for Minecraft 1.20.1, Java 21 for the 1.21.x line, and Java 25 for Minecraft 26.2.
+Run the root/standard build with JDK 21 and the isolated `modern` build with JDK 25. The targets themselves use Java 17 for Minecraft 1.20.1, Java 21 for the 1.21.x line, and Java 25 for Minecraft 26.2. GitHub Actions selects the correct build JDK automatically.
 
 ```powershell
 .\gradlew.bat cleanAllTargets buildAllTargets

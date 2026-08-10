@@ -22,18 +22,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up JDK 25
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: "21"
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
 
       - name: Build and test standard targets
         shell: pwsh
-        run: .\gradlew.bat cleanAllTargets buildAllTargets --no-daemon
+        run: .\gradlew.bat cleanAllTargets buildAllTargets "-Dorg.gradle.jvmargs=-Xmx4G" --max-workers=2 --no-daemon
 
       - name: Upload standard release JARs
         uses: actions/upload-artifact@v4

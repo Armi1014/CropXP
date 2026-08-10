@@ -36,13 +36,37 @@ function Invoke-CropXPGradle {
         [switch]$Modern
     )
 
-    if ($Modern) {
-        & (Join-Path $PSScriptRoot 'modern\gradlew.bat') '-p' (Join-Path $PSScriptRoot 'modern') @Arguments
+    $previousJavaHome = $env:JAVA_HOME
+    $requestedJavaHome = if ($Modern) {
+        $env:CROPXP_MODERN_JAVA_HOME
     } else {
-        & (Join-Path $PSScriptRoot 'gradlew.bat') @Arguments
+        $env:CROPXP_STANDARD_JAVA_HOME
     }
-    if ($LASTEXITCODE -ne 0) {
-        throw "Gradle failed with exit code $LASTEXITCODE while running: $($Arguments -join ' ')"
+    $effectiveArguments = @($Arguments)
+    if (-not $Modern -and $env:GITHUB_ACTIONS -eq 'true') {
+        $effectiveArguments += '-Dorg.gradle.jvmargs=-Xmx4G'
+        $effectiveArguments += '--max-workers=2'
+    }
+
+    try {
+        if (-not [string]::IsNullOrWhiteSpace($requestedJavaHome)) {
+            $javaExecutable = Join-Path $requestedJavaHome 'bin\java.exe'
+            if (-not (Test-Path -LiteralPath $javaExecutable -PathType Leaf)) {
+                throw "Configured Java home does not contain bin\java.exe: $requestedJavaHome"
+            }
+            $env:JAVA_HOME = $requestedJavaHome
+        }
+
+        if ($Modern) {
+            & (Join-Path $PSScriptRoot 'modern\gradlew.bat') '-p' (Join-Path $PSScriptRoot 'modern') @effectiveArguments
+        } else {
+            & (Join-Path $PSScriptRoot 'gradlew.bat') @effectiveArguments
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "Gradle failed with exit code $LASTEXITCODE while running: $($effectiveArguments -join ' ')"
+        }
+    } finally {
+        $env:JAVA_HOME = $previousJavaHome
     }
 }
 
