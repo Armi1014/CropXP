@@ -42,6 +42,11 @@ function Invoke-CropXPGradle {
     } else {
         $env:CROPXP_STANDARD_JAVA_HOME
     }
+    $effectiveArguments = @($Arguments)
+    if (-not $Modern -and $env:GITHUB_ACTIONS -eq 'true') {
+        $effectiveArguments += '-Dorg.gradle.jvmargs=-Xmx4G'
+        $effectiveArguments += '--max-workers=2'
+    }
 
     try {
         if (-not [string]::IsNullOrWhiteSpace($requestedJavaHome)) {
@@ -53,12 +58,12 @@ function Invoke-CropXPGradle {
         }
 
         if ($Modern) {
-            & (Join-Path $PSScriptRoot 'modern\gradlew.bat') '-p' (Join-Path $PSScriptRoot 'modern') @Arguments
+            & (Join-Path $PSScriptRoot 'modern\gradlew.bat') '-p' (Join-Path $PSScriptRoot 'modern') @effectiveArguments
         } else {
-            & (Join-Path $PSScriptRoot 'gradlew.bat') @Arguments
+            & (Join-Path $PSScriptRoot 'gradlew.bat') @effectiveArguments
         }
         if ($LASTEXITCODE -ne 0) {
-            throw "Gradle failed with exit code $LASTEXITCODE while running: $($Arguments -join ' ')"
+            throw "Gradle failed with exit code $LASTEXITCODE while running: $($effectiveArguments -join ' ')"
         }
     } finally {
         $env:JAVA_HOME = $previousJavaHome

@@ -33,7 +33,7 @@ jobs:
 
       - name: Build and test standard targets
         shell: pwsh
-        run: .\gradlew.bat cleanAllTargets buildAllTargets --no-daemon
+        run: .\gradlew.bat cleanAllTargets buildAllTargets "-Dorg.gradle.jvmargs=-Xmx4G" --max-workers=2 --no-daemon
 
       - name: Upload standard release JARs
         uses: actions/upload-artifact@v4
