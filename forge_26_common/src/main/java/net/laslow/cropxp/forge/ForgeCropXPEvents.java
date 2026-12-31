@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.laslow.cropxp.AdminCommands;
 import net.laslow.cropxp.CropXP;
 import net.laslow.cropxp.CropXPCommon;
 import net.laslow.cropxp.CropXPServices;
@@ -16,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -135,7 +137,9 @@ public final class ForgeCropXPEvents {
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(CropXPCommon.MOD_ID)
+        event.getDispatcher().register(AdminCommands.attach(Commands.literal(CropXPCommon.MOD_ID), source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER),
+                (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
+                (source, message) -> source.sendFailure(Component.literal(message)))
             .then(Commands.literal("config").executes(context -> {
                 ServerPlayer player = context.getSource().getPlayerOrException();
                 if (!ForgeCropXPNetwork.canSendTo(player)) {

@@ -19,6 +19,45 @@ final class SaveRegressionTest {
     }
 
     @Test
+    void reloadActivatesValidChangesAndInvalidatesOpenEditors() throws IOException {
+        var manager = open();
+        var original = manager.snapshot(true);
+        var edit = "{\"enabled\":false,\"chance\":0.125}";
+        Files.writeString(manager.path(), edit);
+        assertTrue(manager.reload());
+        assertFalse(manager.current().enabled);
+        assertTrue(manager.diagnostics().contains("12.5%"));
+        assertFalse(manager.applyUpdate(original.revision(), original.json()).success());
+        assertEquals(edit, Files.readString(manager.path()));
+    }
+
+    @Test
+    void reloadFailurePreservesRuntimeAndRecoversAfterRepair() throws IOException {
+        var manager = open();
+        Files.writeString(manager.path(), "{\"enabled\":false}");
+        assertTrue(manager.reload());
+        var valid = manager.snapshot(true);
+        for (String invalid : List.of("{broken", "{\"chance\":2}", "x".repeat(65537))) {
+            Files.writeString(manager.path(), invalid);
+            assertFalse(manager.reload());
+            assertEquals(valid.json(), manager.snapshot(true).json());
+            assertEquals(valid.revision(), manager.snapshot(true).revision());
+            assertFalse(manager.snapshot(true).canEdit());
+            assertEquals(invalid, Files.readString(manager.path()));
+        }
+        Files.delete(manager.path());
+        assertFalse(manager.reload());
+        assertFalse(Files.exists(manager.path()));
+        assertFalse(manager.current().enabled);
+        assertTrue(manager.diagnostics().contains("last read failed"));
+        Files.writeString(manager.path(), "{}");
+        assertTrue(manager.reload());
+        assertTrue(manager.current().enabled);
+        assertTrue(manager.snapshot(true).canEdit());
+        assertFalse(manager.diagnostics().contains("last read failed"));
+    }
+
+    @Test
     void externalChangeProtectsBothFileAndLastGoodBackup() throws IOException {
         var manager = open();
         assertTrue(manager.applyUpdate(manager.snapshot(true).revision(), "{\"enabled\":false}").success());

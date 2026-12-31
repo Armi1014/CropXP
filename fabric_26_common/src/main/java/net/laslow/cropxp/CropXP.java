@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
@@ -51,20 +52,23 @@ public final class CropXP implements ModInitializer {
 
     private static void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-            literal("cropxp").then(literal("config").executes(context -> {
-                ServerPlayer player;
-                try {
-                    player = context.getSource().getPlayerOrException();
-                } catch (Exception exception) {
-                    context.getSource().sendFailure(Component.literal("/cropxp config must be used by a player."));
-                    return 0;
-                }
-                if (!FabricCropXPNetworking.sendSnapshot(player)) {
-                    player.sendSystemMessage(Component.literal("CropXP's configuration screen requires CropXP on your client."));
-                    return 0;
-                }
-                return Command.SINGLE_SUCCESS;
-            }))
+            AdminCommands.attach(literal("cropxp"), source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER),
+                (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
+                (source, message) -> source.sendFailure(Component.literal(message)))
+                .then(literal("config").executes(context -> {
+                    ServerPlayer player;
+                    try {
+                        player = context.getSource().getPlayerOrException();
+                    } catch (Exception exception) {
+                        context.getSource().sendFailure(Component.literal("/cropxp config must be used by a player."));
+                        return 0;
+                    }
+                    if (!FabricCropXPNetworking.sendSnapshot(player)) {
+                        player.sendSystemMessage(Component.literal("CropXP's configuration screen requires CropXP on your client."));
+                        return 0;
+                    }
+                    return Command.SINGLE_SUCCESS;
+                }))
         ));
     }
 

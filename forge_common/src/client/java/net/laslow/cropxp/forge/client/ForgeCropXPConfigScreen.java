@@ -45,7 +45,7 @@ public final class ForgeCropXPConfigScreen extends Screen {
         if (status == null && !warnings.isEmpty()) {
             status = warnings.get(0);
         } else if (status == null && remoteMode && !model.canEdit()) {
-            status = "Read-only. Edit config/cropxp.json on the dedicated server, then restart it.";
+            status = "Read-only. Edit config/cropxp.json on the dedicated server, then run /cropxp reload.";
         }
     }
 
@@ -207,7 +207,7 @@ public final class ForgeCropXPConfigScreen extends Screen {
         } else {
             status = model.canEdit()
                 ? "Singleplayer configuration loaded. You can edit and save."
-                : "Read-only. Edit config/cropxp.json on the dedicated server, then restart it.";
+                : "Read-only. Edit config/cropxp.json on the dedicated server, then run /cropxp reload.";
             statusColor = MUTED_TEXT_COLOR;
         }
         rebuildWidgets();

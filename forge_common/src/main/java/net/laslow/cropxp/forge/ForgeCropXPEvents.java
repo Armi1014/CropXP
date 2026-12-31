@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.laslow.cropxp.AdminCommands;
 import net.laslow.cropxp.CropXPCommon;
 import net.laslow.cropxp.CropXPServices;
 import net.laslow.cropxp.CropXP;
@@ -165,7 +166,9 @@ public final class ForgeCropXPEvents {
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
-            Commands.literal(CropXPCommon.MOD_ID)
+            AdminCommands.attach(Commands.literal(CropXPCommon.MOD_ID), source -> source.hasPermission(4),
+                (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
+                (source, message) -> source.sendFailure(Component.literal(message)))
                 .then(Commands.literal("config").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (!ForgeCropXPNetwork.canSendTo(player)) {

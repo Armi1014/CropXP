@@ -2,6 +2,7 @@ package net.laslow.cropxp.neoforge;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.laslow.cropxp.AdminCommands;
 import net.laslow.cropxp.CropXPServices;
 import net.laslow.cropxp.config.CropXPConfigManager;
 import net.laslow.cropxp.neoforge.network.ConfigSnapshotPayload;
@@ -10,6 +11,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -18,7 +20,9 @@ public final class NeoForgeCommands {
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
-            Commands.literal("cropxp")
+            AdminCommands.attach(Commands.literal("cropxp"), source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER),
+                (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
+                (source, message) -> source.sendFailure(Component.literal(message)))
                 .then(Commands.literal("config").executes(context -> openConfig(context.getSource())))
         );
     }

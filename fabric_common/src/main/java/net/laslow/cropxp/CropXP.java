@@ -49,20 +49,23 @@ public final class CropXP implements ModInitializer {
 
     private static void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-            literal("cropxp").then(literal("config").executes(context -> {
-                ServerPlayerEntity player;
-                try {
-                    player = context.getSource().getPlayerOrThrow();
-                } catch (Exception exception) {
-                    context.getSource().sendError(Text.literal("/cropxp config must be used by a player."));
-                    return 0;
-                }
-                if (!FabricCropXPNetworking.sendSnapshot(player)) {
-                    player.sendMessage(Text.literal("CropXP's configuration screen requires CropXP on your client."), false);
-                    return 0;
-                }
-                return Command.SINGLE_SUCCESS;
-            }))
+            AdminCommands.attach(literal("cropxp"), FabricPermissions::canManage,
+                (source, message) -> source.sendFeedback(() -> Text.literal(message), false),
+                (source, message) -> source.sendError(Text.literal(message)))
+                .then(literal("config").executes(context -> {
+                    ServerPlayerEntity player;
+                    try {
+                        player = context.getSource().getPlayerOrThrow();
+                    } catch (Exception exception) {
+                        context.getSource().sendError(Text.literal("/cropxp config must be used by a player."));
+                        return 0;
+                    }
+                    if (!FabricCropXPNetworking.sendSnapshot(player)) {
+                        player.sendMessage(Text.literal("CropXP's configuration screen requires CropXP on your client."), false);
+                        return 0;
+                    }
+                    return Command.SINGLE_SUCCESS;
+                }))
         ));
     }
 
