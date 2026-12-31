@@ -13,10 +13,13 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.laslow.cropxp.gameplay.HarvestDeduplicator;
+import net.laslow.cropxp.gameplay.HarvestStats;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -33,6 +36,7 @@ public final class CropXP implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            HarvestStats.start(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
             DEDUPLICATOR.clear();
             PENDING_RIGHT_CLICKS.clear();
             CropXPServices.initialize(
@@ -42,6 +46,7 @@ public final class CropXP implements ModInitializer {
             );
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            HarvestStats.stop();
             DEDUPLICATOR.clear();
             PENDING_RIGHT_CLICKS.clear();
         });
@@ -52,9 +57,18 @@ public final class CropXP implements ModInitializer {
 
     private static void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-            AdminCommands.attach(literal("cropxp"), source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER),
+            AdminCommands.attach(literal("cropxp"),
+            Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_OWNER)),
                 (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
                 (source, message) -> source.sendFailure(Component.literal(message)))
+                .then(literal("stats").executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    var panel = Component.empty();
+                    HarvestStats.render(player.getUUID(), (color, part) ->
+                        panel.append(Component.literal(part).withStyle(net.minecraft.ChatFormatting.valueOf(color.name()))));
+                    player.sendSystemMessage(panel);
+                    return 1;
+                }))
                 .then(literal("config").executes(context -> {
                     ServerPlayer player;
                     try {
@@ -102,6 +116,7 @@ public final class CropXP implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            HarvestStats.tick();
             if (PENDING_RIGHT_CLICKS.isEmpty()) {
                 return;
             }
@@ -139,10 +154,9 @@ public final class CropXP implements ModInitializer {
         }
         BlockPos canonicalPos = FabricCropRules.canonicalPos(state, pos);
         String key = harvestKey(world, canonicalPos);
-        if (!DEDUPLICATOR.rollOnce(key, world.getGameTime(), settings.chance(), () -> world.getRandom().nextDouble())) {
-            return;
-        }
-        ExperienceOrb.award(world, Vec3.atCenterOf(canonicalPos), CropXPCommon.randomCropXp(settings));
+        int xp = HarvestStats.reward(DEDUPLICATOR, key, world.getGameTime(), player.getUUID(), settings,
+            () -> world.getRandom().nextDouble());
+        if (xp > 0) ExperienceOrb.award(world, Vec3.atCenterOf(canonicalPos), xp);
     }
 
     private static String harvestKey(ServerLevel world, BlockPos pos) {

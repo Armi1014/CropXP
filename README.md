@@ -124,6 +124,12 @@ Run `/cropxp config` while connected to inspect the active world's authoritative
 - The Mods-screen editor never changes a dedicated server's settings. `/cropxp config` shows the connected server's effective settings read-only.
 - A client without CropXP receives a chat explanation when it tries to use the command. Such clients can still join and receive server-side CropXP gameplay.
 
+## Harvest stats (1.2.0-dev)
+
+Use `/cropxp stats` to see your harvest count and the XP dropped for you in this world. The compact chat panel works without operator permissions or a client mod. A mature, eligible harvest counts even if the chance roll gives no XP. Picking up another player's XP does not change your total.
+
+The server saves changed totals to `<world>/data/cropxp/<uuid>.txt` every 1,200 ticks and on clean shutdown. Back up this folder with the world. Counting starts when the feature is installed.
+
 ## Admin commands (1.2.0-dev)
 
 Use these from the server console (omit the slash) or as a player with owner permissions (level 4). The client does not need CropXP for these commands. On singleplayer, enable commands to use them.

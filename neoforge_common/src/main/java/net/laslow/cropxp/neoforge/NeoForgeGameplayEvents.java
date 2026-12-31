@@ -8,6 +8,7 @@ import net.laslow.cropxp.CropXPCommon;
 import net.laslow.cropxp.CropXPServices;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.laslow.cropxp.gameplay.HarvestDeduplicator;
+import net.laslow.cropxp.gameplay.HarvestStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +32,7 @@ public final class NeoForgeGameplayEvents {
 
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
+        HarvestStats.start(event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
         deduplicator.clear();
         pendingBreaks.clear();
         pendingRightClicks.clear();
@@ -38,6 +40,7 @@ public final class NeoForgeGameplayEvents {
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
+        HarvestStats.stop();
         deduplicator.clear();
         pendingBreaks.clear();
         pendingRightClicks.clear();
@@ -88,6 +91,7 @@ public final class NeoForgeGameplayEvents {
 
     @SubscribeEvent
     public void onServerTickPost(ServerTickEvent.Post event) {
+        HarvestStats.tick();
         for (var harvest : pendingBreaks.values()) {
             if (harvest.isCanceled() || !(harvest.getLevel() instanceof ServerLevel level)
                 || level.getServer() != event.getServer() || !level.hasChunkAt(harvest.getPos())
@@ -156,12 +160,9 @@ public final class NeoForgeGameplayEvents {
         }
 
         String dedupeKey = level.dimension() + "|" + pos.asLong();
-        if (!deduplicator.rollOnce(dedupeKey, level.getGameTime(), evaluation.settings().chance(),
-            ThreadLocalRandom.current()::nextDouble)) {
-            return;
-        }
-
-        ExperienceOrb.award(level, Vec3.atCenterOf(pos), CropXPCommon.randomCropXp(evaluation.settings()));
+        int xp = HarvestStats.reward(deduplicator, dedupeKey, level.getGameTime(), player.getUUID(),
+            evaluation.settings(), ThreadLocalRandom.current()::nextDouble);
+        if (xp > 0) ExperienceOrb.award(level, Vec3.atCenterOf(pos), xp);
     }
 
     private record PendingKey(String dimension, long position) {

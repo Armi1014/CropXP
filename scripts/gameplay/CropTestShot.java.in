@@ -1,0 +1,13 @@
+package net.laslow.cropxp;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.ScreenshotRecorder;
+
+/** A real chat screenshot from the Fabric 1.20.1 reference client. */
+public final class CropTestShot {
+    public static void capture() {
+        var client = MinecraftClient.getInstance();
+        client.execute(() -> ScreenshotRecorder.saveScreenshot(client.runDirectory, "cropxp-stats.png",
+            client.getFramebuffer(), message -> System.out.println(message.getString())));
+    }
+}

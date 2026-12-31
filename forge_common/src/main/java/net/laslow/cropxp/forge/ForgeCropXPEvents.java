@@ -10,6 +10,7 @@ import net.laslow.cropxp.CropXPServices;
 import net.laslow.cropxp.CropXP;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.laslow.cropxp.gameplay.HarvestDeduplicator;
+import net.laslow.cropxp.gameplay.HarvestStats;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -37,6 +38,7 @@ public final class ForgeCropXPEvents {
 
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
+        HarvestStats.start(event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
         deduplicator.clear();
         pendingRightClicks.clear();
         CropXP.initializeServerConfig();
@@ -44,6 +46,7 @@ public final class ForgeCropXPEvents {
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
+        HarvestStats.stop();
         deduplicator.clear();
         pendingRightClicks.clear();
     }
@@ -75,9 +78,9 @@ public final class ForgeCropXPEvents {
 
         BlockPos rewardPosition = ForgeCropSupport.canonicalPosition(state, event.getPos());
         String rewardKey = rewardKey(level.dimension(), rewardPosition);
-        if (deduplicator.rollOnce(rewardKey, level.getGameTime(),
-            settings.chance(), () -> level.random.nextDouble())) {
-            int experience = CropXPCommon.randomCropXp(settings);
+        int experience = HarvestStats.reward(deduplicator, rewardKey,
+            level.getGameTime(), player.getUUID(), settings, () -> level.random.nextDouble());
+        if (experience > 0) {
             if (player.isCreative()) {
                 // Forge's creative break path returns before BreakEvent's exp value is emitted.
                 ExperienceOrb.award(level, Vec3.atCenterOf(rewardPosition), experience);
@@ -115,7 +118,9 @@ public final class ForgeCropXPEvents {
 
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || pendingRightClicks.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END) return;
+        HarvestStats.tick();
+        if (pendingRightClicks.isEmpty()) {
             return;
         }
 
@@ -152,13 +157,10 @@ public final class ForgeCropXPEvents {
             }
 
             String rewardKey = rewardKey(key.dimension(), key.position());
-            if (deduplicator.rollOnce(rewardKey, level.getGameTime(),
-                settings.chance(), () -> level.random.nextDouble())) {
-                ExperienceOrb.award(
-                    level,
-                    Vec3.atCenterOf(key.position()),
-                    CropXPCommon.randomCropXp(settings)
-                );
+            int experience = HarvestStats.reward(deduplicator, rewardKey,
+                level.getGameTime(), player.getUUID(), settings, () -> level.random.nextDouble());
+            if (experience > 0) {
+                ExperienceOrb.award(level, Vec3.atCenterOf(key.position()), experience);
             }
         }
     }
@@ -169,6 +171,14 @@ public final class ForgeCropXPEvents {
             AdminCommands.attach(Commands.literal(CropXPCommon.MOD_ID), source -> source.hasPermission(4),
                 (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
                 (source, message) -> source.sendFailure(Component.literal(message)))
+                .then(Commands.literal("stats").executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    var panel = Component.empty();
+                    HarvestStats.render(player.getUUID(), (color, part) ->
+                        panel.append(Component.literal(part).withStyle(net.minecraft.ChatFormatting.valueOf(color.name()))));
+                    player.sendSystemMessage(panel);
+                    return 1;
+                }))
                 .then(Commands.literal("config").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (!ForgeCropXPNetwork.canSendTo(player)) {

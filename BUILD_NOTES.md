@@ -25,6 +25,24 @@ $env:JAVA_HOME = $env:CROPXP_MODERN_JAVA_HOME
 
 A module named `fabric_1_20_1` writes test XML under `fabric_1_20_1/build/test-results/test` and the distributable JAR under `fabric_1_20_1/build/libs`. Ignore sources and development JARs. See [launch tasks](README.md#build-and-test) and [adding a version](README.md#adding-a-minecraft-target). A passing compilation does not exercise a running server or the GUI.
 
+## Automated gameplay tests
+
+Use a graphical desktop with Python 3.10+, Git and the JDKs above. Run from the checkout. The default runs every target from `gradle/targets.json`. No manual world creation or clicking is needed.
+
+```powershell
+python scripts/gameplay/run.py
+python scripts/gameplay/run.py --target fabric_1_20_1 --target forge_1_21_1
+python scripts/gameplay/run.py --resume
+```
+
+The runner copies build inputs to `build/gameplay/<id>/` and adds the test driver there only. It creates a fresh flat world per target, starts a client with its integrated server, runs survival interactions and closes the client. A run replaces only marked test directories. Check `results.json`, the Gradle logs and each module's `run/logs/latest.log` in that copy. The Fabric 1.20.1 client also saves `run/screenshots/cropxp-stats.png`.
+
+Forge 1.21.1 opens the test world on a client tick after the title screen appears. In Forge 52.1.16 and 52.1.24, launching straight into a save with Quick Play could skip the mod's server startup events. Other targets use Quick Play.
+
+Each scenario checks debug output, good and broken reloads, immature wheat, repeated mature breaks, right-click berry picking, collected XP, zero chance, stats in chat, the config screen and saved player totals. The driver invokes server game-mode methods. Dedicated servers, packet latency, input devices and compatibility with other mods need separate coverage.
+
+Clients run sequentially in two Gradle batches with a 150-second limit per client. Warm caches help. Use `--offline` for cached Gradle dependencies. Use `--minimal-assets` to skip optional Gradle asset downloads on a prepared machine. This can produce missing sound and icon warnings. Launchers may still use the network. Keep the same flags with `--resume` to reuse passing results with matching source and test inputs. Omit it for a fresh run after changing the JDK or environment.
+
 ## Testing the admin commands
 
 `AdminCommands` builds two Brigadier children. The loader supplies its native owner check and message callbacks. Only the children require owner permission so that the ordinary config command remains available. Keep server changes inside the synchronized config manager. A successful reload advances the revision and invalidates open editors. A failed one blocks saves until a good file is loaded.
