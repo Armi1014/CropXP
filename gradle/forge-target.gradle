@@ -2,9 +2,10 @@ apply plugin: 'java'
 apply plugin: 'net.minecraftforge.gradle'
 
 version = rootProject.mod_base_version
+ext.modrinthLoader = gradle.ext.cropTargets[project.name].loader
 
 base {
-    archivesName = "${mod_id}-forge-${minecraft_version}"
+    archivesName = "${mod_id}-${modrinthLoader}-${minecraft_version}"
 }
 
 java {
@@ -70,7 +71,8 @@ minecraft {
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    def groupId = modrinthLoader == 'neoforge' ? 'net.neoforged' : 'net.minecraftforge'
+    minecraft "${groupId}:forge:${minecraft_version}-${forge_version}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
 }
 
@@ -117,6 +119,5 @@ tasks.withType(Test).configureEach {
     useJUnitPlatform()
 }
 
-ext.modrinthLoader = 'forge'
 ext.modrinthUploadTaskName = 'jar'
 apply from: rootProject.file('gradle/modrinth-target.gradle')

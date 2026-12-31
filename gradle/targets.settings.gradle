@@ -20,8 +20,10 @@ matrix.each { target ->
     if (!seen.add(name)) {
         throw new GradleException("Duplicate target: $name")
     }
+    // NeoForge 47 still uses the Forge API and META-INF/mods.toml.
+    target.apiLoader = name == 'neoforge_1_20_1' ? 'forge' : loader
     target.sources.each { dir ->
-        if (!(dir ==~ /[a-z0-9_]+/) || !(dir.startsWith(loader + '_') || dir.startsWith('mc_')) ||
+        if (!(dir ==~ /[a-z0-9_]+/) || !(dir.startsWith(target.apiLoader + '_') || dir.startsWith('mc_')) ||
             !['main', 'client'].any { new File(workspace, "$dir/src/$it/java").isDirectory() }) {
             throw new GradleException("Invalid shared sources for $name: $dir")
         }

@@ -16,6 +16,7 @@ def workspaceRoot = rootProject.workspaceRoot
 
 sourceSets {
     main {
+        java.srcDir 'src/client/java'
         java.srcDir new File(rootProject.workspaceRoot, 'common/src/main/java')
         java.srcDirs project.sharedSources.collect { new File(it, 'src/main/java') }
         java.srcDirs project.sharedSources.collect { new File(it, 'src/client/java') }

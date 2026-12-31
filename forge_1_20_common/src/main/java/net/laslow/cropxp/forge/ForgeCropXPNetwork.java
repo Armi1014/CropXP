@@ -22,7 +22,7 @@ public final class ForgeCropXPNetwork {
     private static final int MAX_MESSAGE_CHARACTERS = 4_096;
     private static final int MAX_WARNINGS = 64;
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
-        .named(ResourceLocation.fromNamespaceAndPath(CropXPCommon.MOD_ID, "main"))
+        .named(ResourceLocation.tryParse(CropXPCommon.MOD_ID + ":main"))
         .networkProtocolVersion(() -> CropXPProtocol.VERSION)
         .clientAcceptedVersions(NetworkRegistry.acceptMissingOr(CropXPProtocol.VERSION))
         .serverAcceptedVersions(NetworkRegistry.acceptMissingOr(CropXPProtocol.VERSION))

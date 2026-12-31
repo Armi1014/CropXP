@@ -10,9 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -26,8 +24,7 @@ public final class ForgeCropXPClient implements ForgeCropXPNetwork.ClientReceive
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         ForgeCropXPNetwork.setClientReceiver(INSTANCE);
-        ModList.getModContainerById(CropXPCommon.MOD_ID).orElseThrow().registerExtensionPoint(
-            ConfigScreenFactory.class, () -> new ConfigScreenFactory(INSTANCE::createScreen));
+        ForgeConfigRegistration.register(INSTANCE);
     }
 
     public ForgeCropXPConfigScreen createScreen(Screen parent) {

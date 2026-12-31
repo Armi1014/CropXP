@@ -20,10 +20,12 @@ CropXP awards configurable experience when players harvest mature vanilla or mod
 | Fabric | 26.4.1 | 25 | Cloth Config 26.4.173 |
 | Forge | 1.20.1 | 17 | Native Mods screen + vanilla widgets |
 | Forge | 1.21.1 | 21 | Native Mods screen + vanilla widgets |
+| Forge | 1.21.11 | 21 | Native Mods screen + vanilla widgets |
 | Forge | 26.1.2 | 25 | Native Mods screen + vanilla widgets |
 | Forge | 26.2 | 25 | Native Mods screen + vanilla widgets |
 | Forge | 26.3 | 25 | Native Mods screen + vanilla widgets |
 | Forge | 26.4.1 | 25 | Native Mods screen + vanilla widgets |
+| NeoForge | 1.20.1 | 17 | Native Mods screen + vanilla widgets |
 | NeoForge | 1.21.1 | 21 | Native Mods screen + vanilla widgets |
 | NeoForge | 1.21.11 | 21 | Native Mods screen + vanilla widgets |
 | NeoForge | 26.1.2 | 25 | Native Mods screen + vanilla widgets |
@@ -32,6 +34,8 @@ CropXP awards configurable experience when players harvest mature vanilla or mod
 | NeoForge | 26.4.1 | 25 | Native Mods screen + vanilla widgets |
 
 Fabric API and Cloth Config are required on Fabric. Mod Menu is optional. Forge and NeoForge do not use Cloth Config or Mod Menu.
+
+Minecraft 1.20.1 uses NeoForge 47.1.106. This loader still uses Forge's API and `META-INF/mods.toml`. The NeoForge JAR is built against the NeoForged distribution. Install only the file for your loader. Forge 1.21.11 was tested with Forge 61.2.7.
 
 The 26.2 and 26.4.1 NeoForge builds target NeoForge 26.2.0.54-beta and 26.4.1.8-beta respectively. Use the exact Minecraft version listed on the file.
 
@@ -135,9 +139,11 @@ Run one client:
 .\gradlew.bat runClient_1_21_1
 .\gradlew.bat runClient_1_21_11
 .\gradlew.bat runClient_forge_1_20_1
+.\gradlew.bat runClient_neoforge_1_20_1
 .\gradlew.bat runClient_neoforge_1_21_1
 .\gradlew.bat runClient_neoforge_1_21_11
 .\modern\gradlew.bat -p modern :forge_1_21_1:runClient
+.\modern\gradlew.bat -p modern :forge_1_21_11:runClient
 .\modern\gradlew.bat -p modern :fabric_26_2:runClient
 .\modern\gradlew.bat -p modern :forge_26_2:runClient
 .\modern\gradlew.bat -p modern :neoforge_26_2:runClient

@@ -123,11 +123,21 @@ subprojects { module ->
             new ZipFile(artifact).withCloseable { jar ->
                 def fabric = target.loader == 'fabric'
                 def metadata = fabric ? 'fabric.mod.json' :
-                    (target.loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
+                    (target.apiLoader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
                 def icon = fabric ? 'assets/cropxp/icon.png' : 'cropxp.png'
                 [metadata, icon, 'net/laslow/cropxp/CropXP.class',
                  'net/laslow/cropxp/config/CropXPConfigManager.class'].each { path ->
                     if (jar.getEntry(path) == null) throw new GradleException("Missing $path in $artifact")
+                }
+                if (target.apiLoader == 'forge') {
+                    def client = 'net/laslow/cropxp/forge/client/'
+                    def required = ['ForgeCropXPClient', 'ForgeCropXPConfigScreen']
+                    if ('forge_26_common' in target.sources) required.add('ForgeConfigRegistration')
+                    required.each { type ->
+                        if (!jar.getEntry(client + type + '.class')) {
+                            throw new GradleException("Missing Forge client class $type in $artifact")
+                        }
+                    }
                 }
                 def entryPoint = jar.getEntry('net/laslow/cropxp/CropXP.class')
                 new DataInputStream(jar.getInputStream(entryPoint)).withCloseable { input ->
