@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   standard-targets:
-    name: Standard targets (7)
+    name: Standard targets
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -47,7 +47,7 @@ jobs:
           retention-days: 14
 
   modern-targets:
-    name: Modern targets (4)
+    name: Modern targets
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -65,7 +65,7 @@ jobs:
 
       - name: Build and test modern targets
         shell: pwsh
-        run: .\modern\gradlew.bat -p modern clean buildModernTargets --no-daemon
+        run: .\modern\gradlew.bat -p modern cleanAllTargets buildModernTargets --no-daemon
 
       - name: Upload modern release JARs
         uses: actions/upload-artifact@v4

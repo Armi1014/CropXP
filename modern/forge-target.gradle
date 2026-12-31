@@ -16,23 +16,13 @@ def workspaceRoot = rootProject.workspaceRoot
 
 sourceSets {
     main {
-        java {
-            srcDir new File(workspaceRoot, 'common/src/main/java')
-            if (minecraft_version == '26.2') {
-                srcDir new File(workspaceRoot, 'forge_26_common/src/main/java')
-                srcDir new File(workspaceRoot, 'forge_26_common/src/client/java')
-            } else {
-                srcDir new File(workspaceRoot, 'forge_common/src/main/java')
-                srcDir new File(workspaceRoot, forge_version_source_dir + '/src/main/java')
-                srcDir new File(workspaceRoot, 'forge_common/src/client/java')
-            }
-        }
-        resources {
-            srcDir new File(workspaceRoot, 'common/src/main/resources')
-        }
+        java.srcDir new File(rootProject.workspaceRoot, 'common/src/main/java')
+        java.srcDirs project.sharedSources.collect { new File(it, 'src/main/java') }
+        java.srcDirs project.sharedSources.collect { new File(it, 'src/client/java') }
+        resources.srcDir new File(rootProject.workspaceRoot, 'common/src/main/resources')
     }
     test {
-        java.srcDir new File(workspaceRoot, 'common/src/test/java')
+        java.srcDir new File(rootProject.workspaceRoot, 'common/src/test/java')
     }
 }
 

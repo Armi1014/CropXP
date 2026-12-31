@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Validate and publish all 11 targets
+    name: Validate and publish all targets
     runs-on: windows-latest
     timeout-minutes: 120
     environment: modrinth-release

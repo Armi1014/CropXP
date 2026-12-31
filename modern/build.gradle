@@ -1,74 +1,16 @@
-import org.gradle.api.GradleException
-
 plugins {
     id 'base'
     id 'net.minecraftforge.gradle' version '7.0.17' apply false
     id 'net.fabricmc.fabric-loom' version '1.17.17' apply false
     id 'net.neoforged.moddev' version '2.0.143' apply false
-    id 'com.modrinth.minotaur' version '2.+' apply false
+    id 'com.modrinth.minotaur' version '2.10.0' apply false
 }
 
-allprojects {
-    group = 'net.laslow'
+// Share release metadata, keeping command-line -P overrides authoritative.
+def metadata = new Properties()
+new File(gradle.ext.cropWorkspace, 'gradle.properties').withInputStream { metadata.load(it) }
+metadata.each { key, value ->
+    if (!project.hasProperty(key)) project.ext.set(key, value)
 }
 
-ext {
-    workspaceRoot = rootProject.projectDir.parentFile
-    mod_id = 'cropxp'
-    mod_name = 'CropXP'
-    mod_base_version = findProperty('mod_base_version')?.toString()?.trim() ?: '1.1.0'
-    mod_description = 'Configurable XP rewards for breaking or right-click harvesting vanilla and modded crops.'
-    mod_authors = 'Armi1014'
-    mod_license = 'CC0-1.0'
-
-    resolveModrinthProjectId = {
-        def value = findProperty('modrinth_project_id')?.toString()?.trim()
-        value ? value : null
-    }
-    resolveModrinthVersionType = {
-        def value = findProperty('modrinth_version_type')?.toString()?.trim()?.toLowerCase(Locale.ROOT)
-        value ? value : 'release'
-    }
-    isModrinthDebugEnabled = {
-        def value = findProperty('modrinthDebug')?.toString()
-        value != null && value.toBoolean()
-    }
-    resolveModrinthChangelogFile = {
-        def rawPath = findProperty('modrinthChangelogFile')?.toString()?.trim()
-        rawPath ? file(rawPath) : null
-    }
-    validateModrinthPublishConfig = { Project targetProject ->
-        def projectId = rootProject.ext.resolveModrinthProjectId()
-        if (!projectId) {
-            throw new GradleException('Missing Modrinth project ID. Pass -Pmodrinth_project_id=<slug>.')
-        }
-        def token = System.getenv('MODRINTH_TOKEN')?.trim()
-        if (!token) {
-            throw new GradleException('Missing MODRINTH_TOKEN environment variable.')
-        }
-        def changelogFile = rootProject.ext.resolveModrinthChangelogFile()
-        if (changelogFile == null || !changelogFile.isFile() || !changelogFile.canRead()) {
-            throw new GradleException("Missing or unreadable Modrinth changelog file: ${changelogFile}")
-        }
-        def changelog = changelogFile.getText('UTF-8').trim()
-        if (!changelog) {
-            throw new GradleException("Modrinth changelog file is empty: ${changelogFile}")
-        }
-        def versionType = rootProject.ext.resolveModrinthVersionType()
-        if (!(versionType in ['release', 'beta', 'alpha'])) {
-            throw new GradleException("Unsupported Modrinth version type '${versionType}'.")
-        }
-        [
-            projectId: projectId,
-            token: token,
-            changelog: changelog,
-            versionType: versionType,
-            debugMode: rootProject.ext.isModrinthDebugEnabled()
-        ]
-    }
-}
-
-tasks.register('buildModernTargets') {
-    group = 'build'
-    dependsOn(':forge_1_21_1:build', ':forge_26_2:build', ':fabric_26_2:build', ':neoforge_26_2:build')
-}
+apply from: new File(gradle.ext.cropWorkspace, 'gradle/targets.gradle')

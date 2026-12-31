@@ -19,13 +19,4 @@ plugins {
 }
 
 rootProject.name = "CropXP"
-
-include(
-    "fabric_1_20_1",
-    "fabric_1_21",
-    "fabric_1_21_1",
-    "fabric_1_21_11",
-    "forge_1_20_1",
-    "neoforge_1_21_1",
-    "neoforge_1_21_11"
-)
+apply from: file('gradle/targets.settings.gradle')

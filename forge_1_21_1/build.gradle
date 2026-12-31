@@ -1,11 +1,7 @@
-ext.minecraft_version = '1.21.1'
-ext.minecraft_version_range = '[1.21.1]'
 ext.forge_version = '52.1.16'
 ext.forge_version_range = '[52,)'
 ext.loader_version_range = '[52,)'
 ext.mapping_channel = 'official'
-ext.mapping_version = '1.21.1'
-ext.java_version = 21
-ext.forge_version_source_dir = 'forge_1_21_common'
+ext.mapping_version = minecraft_version
 
 apply from: rootProject.file('forge-target.gradle')

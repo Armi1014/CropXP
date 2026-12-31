@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml/badge.svg)](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml)
 
-CropXP awards configurable experience when players harvest mature vanilla or modded crops. Version 1.1.0 is server-authoritative and supports Fabric, Forge, and NeoForge without requiring every connecting client to install the mod.
+CropXP awards configurable experience when players harvest mature vanilla or modded crops. Version 1.1.1 is server-authoritative and supports Fabric, Forge, and NeoForge without requiring every connecting client to install the mod.
 
 [Download on Modrinth](https://modrinth.com/mod/agricultureplus) · [Report a bug or request a feature](https://github.com/Armi1014/CropXP/issues)
 
@@ -36,9 +36,10 @@ CropXP recognizes:
 
 - Vanilla `CropBlock` crops and modded subclasses
 - Nether wart, cocoa, sweet berries, pitcher crops, and berry-bearing cave vines
+- Fully grown melon and pumpkin stems (age 7). The fruit itself does not give XP by default.
 - Other modded crops configured by block ID and mature block-state properties
 
-Right-click XP is awarded only when the same mature block remains and changes to a non-mature state. Break and right-click rewards share a short deduplication window. Automated and fake-player harvesting is intentionally excluded.
+Right-click XP is awarded only when the same mature block remains and changes to a non-mature state. Break and right-click rewards share one chance roll per crop position and dimension for the current tick and the next tick, even if the roll fails. NeoForge checks the final cancellation state and block change at tick end. CropXP excludes Fabric and NeoForge fake players and checks the active server player on Forge. Machines that impersonate the actual connected player cannot always be distinguished from manual harvesting.
 
 ## Configuration
 
@@ -85,7 +86,9 @@ Example modded crop override:
 
 Global and override XP values must be 1–1000, and minimum XP cannot exceed maximum XP. Configuration screens show chance as `0–100%`; the JSON file stores the equivalent decimal from `0–1` for backward compatibility. Missing modded block IDs remain in the file and produce an inactive warning. Invalid property names or values are rejected.
 
-Saves are atomic and preserve the previous valid file as `cropxp.json.bak`. If the existing file is malformed, CropXP leaves it untouched, runs with the last valid configuration or defaults, and disables GUI saving until the file is repaired.
+Use JSON booleans and numbers for the switches, XP limits and chances. State property values must be strings. Unknown or repeated keys and incorrect types are rejected to prevent a typo from silently changing rewards. Omitted settings use defaults.
+
+Saves use a temporary file and atomic replacement where supported. They preserve the previous valid file as `cropxp.json.bak`. If the file changes or disappears while the editor is open, the save is rejected. Reopen the local editor to load the latest settings. Restart the world or server to reload a manual edit made outside the game. If the existing file is malformed, CropXP leaves it untouched, runs with the last valid configuration or defaults, and disables GUI saving until the file is repaired.
 
 ## Configuration screens
 
@@ -104,10 +107,10 @@ Run the root/standard build with JDK 21 and the isolated `modern` build with JDK
 
 ```powershell
 .\gradlew.bat cleanAllTargets buildAllTargets
-.\modern\gradlew.bat -p modern clean buildModernTargets
+.\modern\gradlew.bat -p modern cleanAllTargets buildModernTargets
 ```
 
-The root build covers the original seven released targets. The `modern` build covers Forge 1.21.1 plus Fabric, Forge, and NeoForge 26.2.
+Both aggregate tasks run each module's tests and check the actual release JAR, including the mod version, Minecraft version, entry point and icon. Use `:module:verifyReleaseJar` to build and check just one target. The two builds share the release version in `gradle.properties`.
 
 Run one client:
 
@@ -129,11 +132,24 @@ Add `-PincludeModMenuRuntime=true` to a Fabric client command to test the option
 
 Loader-specific `runServer` tasks are also available. Development servers stop at the EULA prompt until the generated run directory has an accepted `eula.txt`.
 
+## Adding a Minecraft target
+
+1. Copy the nearest compatible loader module, including its resource templates and version-specific Java adapters. Exclude generated directories such as `build`, `run` and `.gradle`. Name the module after the loader and Minecraft version with dots replaced by underscores.
+2. Add one entry to [gradle/targets.json](gradle/targets.json). For example, the existing Forge 1.21.1 module uses the modern Gradle build with Java 21 output and two source directories.
+
+   ```json
+   {"loader":"forge","minecraft":"1.21.1","build":"modern","java":21,"sources":["forge_common","forge_1_21_common"]}
+   ```
+
+3. Choose `standard` or `modern` according to the required Gradle plugins. Update the module's `build.gradle` dependencies, mappings and loader metadata. The shared source directories are explicit. If Minecraft changes an API, add a version adapter or a separate source directory. Never infer compatibility from a version number alone.
+4. Run both aggregate builds above. The manifest drives project inclusion, source selection, build and clean tasks, client shortcuts, CI builds and publication order. The existing CI jobs cover additions to either family automatically.
+5. Launch the new client and a dedicated server. Check mature and immature crops, berry picking, stems, cancelled breaks, automated harvests, XP chance limits, the config UI and a client without CropXP. Test the actual release JAR against each game version before listing it. Update the support table and changelog.
+
 ## Modrinth publication
 
-`Publish-Modrinth.ps1` publishes the complete eleven-target release matrix for the version supplied with `-ReleaseVersion`. It performs both clean builds, updates the project to CC0-1.0/client-optional/server-required, and checks live version numbers before every upload. It stops at the first failure, reports the exact partial state, and supports safe resumed publishing.
+`Publish-Modrinth.ps1` publishes the complete release matrix from `gradle/targets.json` for the version supplied with `-ReleaseVersion`. It performs both clean builds, updates the project to CC0-1.0/client-optional/server-required, and checks live version numbers before every upload. It stops at the first failure, reports the exact partial state, and supports safe resumed publishing.
 
-Dry-run the complete payload first:
+Set the first line of the changelog to `# CropXP <release version>`. Dry-run the complete payload first:
 
 ```powershell
 .\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -DryRun
@@ -156,7 +172,7 @@ The token is read from `MODRINTH_TOKEN`, the temporary `%USERPROFILE%\.codex\mod
 
 ## GitHub Actions
 
-`Build and test` runs automatically for pushes to `main` and for pull requests. Its two parallel jobs build and test the seven standard targets and four modern targets, then retain the release JARs as downloadable workflow artifacts for 14 days.
+`Build and test` runs automatically for pushes to `main` and for pull requests. Its two parallel jobs build and test the standard and modern targets, then retain the release JARs as downloadable workflow artifacts for 14 days.
 
 `Release to Modrinth` is manual-only. Before using it, create a GitHub environment named `modrinth-release`, add an environment secret named `MODRINTH_TOKEN`, and optionally require approval for that environment. Update `MODRINTH_CHANGELOG.md`, then run the workflow from the repository's Actions page. Dry-run is enabled by default; a live run requires dry-run to be disabled and the confirmation value to be exactly `PUBLISH`.
 

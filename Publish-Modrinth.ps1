@@ -16,19 +16,18 @@ $ErrorActionPreference = 'Stop'
 $userAgent = "CropXP-development/$ReleaseVersion"
 $previousToken = $env:MODRINTH_TOKEN
 
-$targets = @(
-    [pscustomobject]@{ Project = 'fabric_1_21'; Version = "$ReleaseVersion-fabric-1.21"; Modern = $false },
-    [pscustomobject]@{ Project = 'fabric_1_20_1'; Version = "$ReleaseVersion-fabric-1.20.1"; Modern = $false },
-    [pscustomobject]@{ Project = 'fabric_1_21_1'; Version = "$ReleaseVersion-fabric-1.21.1"; Modern = $false },
-    [pscustomobject]@{ Project = 'fabric_1_21_11'; Version = "$ReleaseVersion-fabric-1.21.11"; Modern = $false },
-    [pscustomobject]@{ Project = 'forge_1_20_1'; Version = "$ReleaseVersion-forge-1.20.1"; Modern = $false },
-    [pscustomobject]@{ Project = 'neoforge_1_21_1'; Version = "$ReleaseVersion-neoforge-1.21.1"; Modern = $false },
-    [pscustomobject]@{ Project = 'neoforge_1_21_11'; Version = "$ReleaseVersion-neoforge-1.21.11"; Modern = $false },
-    [pscustomobject]@{ Project = 'fabric_26_2'; Version = "$ReleaseVersion-fabric-26.2"; Modern = $true },
-    [pscustomobject]@{ Project = 'forge_1_21_1'; Version = "$ReleaseVersion-forge-1.21.1"; Modern = $true },
-    [pscustomobject]@{ Project = 'forge_26_2'; Version = "$ReleaseVersion-forge-26.2"; Modern = $true },
-    [pscustomobject]@{ Project = 'neoforge_26_2'; Version = "$ReleaseVersion-neoforge-26.2"; Modern = $true }
-)
+$matrix = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'gradle/targets.json') -Raw | ConvertFrom-Json
+$targets = @(foreach ($entry in $matrix) {
+    $project = "$($entry.loader)_$($entry.minecraft.Replace('.', '_'))"
+    [pscustomobject]@{
+        Project = $project
+        Version = "$ReleaseVersion-$($entry.loader)-$($entry.minecraft)"
+        Modern = $entry.build -eq 'modern'
+    }
+})
+if (!$targets.Count -or ($targets | Group-Object Project | Where-Object Count -gt 1)) {
+    throw 'The target matrix must be nonempty and contain unique projects.'
+}
 
 function Invoke-CropXPGradle {
     param(
@@ -60,7 +59,7 @@ function Invoke-CropXPGradle {
         if ($Modern) {
             & (Join-Path $PSScriptRoot 'modern\gradlew.bat') '-p' (Join-Path $PSScriptRoot 'modern') @effectiveArguments
         } else {
-            & (Join-Path $PSScriptRoot 'gradlew.bat') @effectiveArguments
+            & (Join-Path $PSScriptRoot 'gradlew.bat') '-p' $PSScriptRoot @effectiveArguments
         }
         if ($LASTEXITCODE -ne 0) {
             throw "Gradle failed with exit code $LASTEXITCODE while running: $($effectiveArguments -join ' ')"
@@ -132,8 +131,13 @@ try {
         throw "Changelog file not found: $ChangelogFile"
     }
 
+    $heading = Get-Content -LiteralPath $ChangelogFile -TotalCount 1
+    if ($heading.Trim() -cne "# CropXP $ReleaseVersion") {
+        throw "Expected changelog heading '# CropXP $ReleaseVersion'."
+    }
+
     Invoke-CropXPGradle -Arguments @('cleanAllTargets', 'buildAllTargets', "-Pmod_base_version=$ReleaseVersion", '--no-daemon')
-    Invoke-CropXPGradle -Modern -Arguments @('clean', 'buildModernTargets', "-Pmod_base_version=$ReleaseVersion", '--no-daemon')
+    Invoke-CropXPGradle -Modern -Arguments @('cleanAllTargets', 'buildModernTargets', "-Pmod_base_version=$ReleaseVersion", '--no-daemon')
 
     foreach ($target in $targets) {
         if ($Resume -and $VerifiedPublishedVersion -contains $target.Version) {
@@ -159,7 +163,7 @@ try {
     }
 
     if ($DryRun) {
-        Write-Host 'All eleven Modrinth upload payloads passed their dry-run.'
+        Write-Host "Modrinth preflight complete for $($targets.Count) targets, including any resumed versions."
     } else {
         $metadata = @{
             license_id = 'CC0-1.0'

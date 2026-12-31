@@ -1,9 +1,6 @@
-ext.minecraft_version = '1.21.1'
-ext.minecraft_version_range = '[1.21.1]'
 ext.neo_version = '21.1.222'
 ext.loader_version_range = '[1,)'
-ext.parchment_minecraft_version = '1.21.1'
+ext.parchment_minecraft_version = minecraft_version
 ext.parchment_mappings_version = '2024.11.17'
-ext.java_version = 21
 
 apply from: rootProject.file('gradle/neoforge-target.gradle')

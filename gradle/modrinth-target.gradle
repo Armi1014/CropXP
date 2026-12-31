@@ -24,7 +24,7 @@ tasks.register('validateNoExistingModrinthVersion') {
         def config = rootProject.ext.validateModrinthPublishConfig(project)
         def encodedProjectId = URLEncoder.encode(config.projectId, StandardCharsets.UTF_8)
         def connection = new URL("https://api.modrinth.com/v2/project/${encodedProjectId}/version").openConnection()
-        connection.setRequestProperty('User-Agent', 'CropXP-development/1.1.0')
+        connection.setRequestProperty('User-Agent', "CropXP-development/${rootProject.mod_base_version}")
         connection.connectTimeout = 10_000
         connection.readTimeout = 20_000
         def versions = connection.inputStream.withReader('UTF-8') { reader -> new JsonSlurper().parse(reader) }

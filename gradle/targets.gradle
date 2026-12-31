@@ -1,0 +1,160 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+allprojects {
+    group = 'net.laslow'
+}
+
+ext {
+    workspaceRoot = gradle.ext.cropWorkspace
+    resolveModrinthProjectId = {
+        def value = findProperty('modrinth_project_id')?.toString()?.trim()
+        value ? value : null
+    }
+
+    resolveModrinthVersionType = {
+        def value = findProperty('modrinth_version_type')?.toString()?.trim()?.toLowerCase(Locale.ROOT)
+        value ? value : 'release'
+    }
+
+    isModrinthDebugEnabled = {
+        def value = findProperty('modrinthDebug')?.toString()
+        value != null && value.toBoolean()
+    }
+
+    resolveModrinthChangelogFile = {
+        def rawPath = findProperty('modrinthChangelogFile')?.toString()?.trim()
+        rawPath ? file(rawPath) : null
+    }
+
+    validateModrinthPublishConfig = { Project targetProject ->
+        def projectId = rootProject.ext.resolveModrinthProjectId()
+        if (!projectId) {
+            throw new GradleException(
+                "Missing Modrinth project ID. Set modrinth_project_id in gradle.properties or pass -Pmodrinth_project_id=<slug>."
+            )
+        }
+
+        def token = System.getenv('MODRINTH_TOKEN')?.trim()
+        if (!token) {
+            throw new GradleException('Missing MODRINTH_TOKEN environment variable.')
+        }
+
+        def changelogFile = rootProject.ext.resolveModrinthChangelogFile()
+        if (changelogFile == null) {
+            throw new GradleException(
+                "Missing changelog file. Pass -PmodrinthChangelogFile=<path-to-markdown> when running ${targetProject.path}:modrinth."
+            )
+        }
+        if (!changelogFile.exists() || !changelogFile.isFile()) {
+            throw new GradleException("Modrinth changelog file does not exist: ${changelogFile}")
+        }
+        if (!changelogFile.canRead()) {
+            throw new GradleException("Modrinth changelog file is not readable: ${changelogFile}")
+        }
+
+        def changelog = changelogFile.getText('UTF-8').trim()
+        if (!changelog) {
+            throw new GradleException("Modrinth changelog file is empty: ${changelogFile}")
+        }
+
+        def versionType = rootProject.ext.resolveModrinthVersionType()
+        if (!(versionType in ['release', 'beta', 'alpha'])) {
+            throw new GradleException(
+                "Unsupported Modrinth version type '${versionType}'. Expected one of: release, beta, alpha."
+            )
+        }
+
+        [
+            projectId  : projectId,
+            token      : token,
+            changelog  : changelog,
+            versionType: versionType,
+            debugMode  : rootProject.ext.isModrinthDebugEnabled()
+        ]
+    }
+}
+
+def matrix = gradle.ext.cropTargets
+subprojects { module ->
+    def target = matrix[module.name]
+    module.ext.minecraft_version = target.minecraft
+    module.ext.minecraft_version_range = "[${target.minecraft}]"
+    module.ext.java_version = target.java
+    module.ext.sharedSources = target.sources.collect { new File(rootProject.workspaceRoot, it) }
+}
+
+def buildTask = rootProject.name == 'CropXP-modern' ? 'buildModernTargets' : 'buildAllTargets'
+def builds = tasks.register(buildTask) {
+    group = 'build'
+    description = 'Builds, tests and checks every release JAR in this build.'
+    dependsOn(matrix.keySet().collect { ":${it}:verifyReleaseJar" })
+}
+
+tasks.register('cleanAllTargets') {
+    group = 'build'
+    dependsOn(matrix.keySet().collect { ":${it}:clean" })
+}
+
+matrix.each { name, target ->
+    def suffix = target.loader == 'fabric' ? name.substring('fabric_'.length()) : name
+    tasks.register("runClient_$suffix") {
+        group = target.loader
+        dependsOn(":${name}:runClient")
+    }
+}
+
+// Check the same artifact that Minotaur uploads, including Loom's remapped output.
+subprojects { module ->
+    def target = matrix[module.name]
+    module.tasks.register('verifyReleaseJar') {
+        group = 'verification'
+        dependsOn(module.tasks.named('build'))
+        doLast {
+            def artifact = module.tasks.named(module.modrinthUploadTaskName).get().archiveFile.get().asFile
+            def expected = "${rootProject.mod_base_version}-${target.loader}-${target.minecraft}".toString()
+            if (module.modrinthLoader != target.loader || module.version.toString() != expected) {
+                throw new GradleException("Wrong loader or version for ${module.name}: expected $expected")
+            }
+            new ZipFile(artifact).withCloseable { jar ->
+                def fabric = target.loader == 'fabric'
+                def metadata = fabric ? 'fabric.mod.json' :
+                    (target.loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
+                def icon = fabric ? 'assets/cropxp/icon.png' : 'cropxp.png'
+                [metadata, icon, 'net/laslow/cropxp/CropXP.class',
+                 'net/laslow/cropxp/config/CropXPConfigManager.class'].each { path ->
+                    if (jar.getEntry(path) == null) throw new GradleException("Missing $path in $artifact")
+                }
+                def contents = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
+                if (fabric) {
+                    def mod = new JsonSlurper().parseText(contents)
+                    if (mod.version != expected || mod.depends.minecraft != target.minecraft ||
+                        mod.depends.java != ">=$target.java" || mod.id != rootProject.mod_id) {
+                        throw new GradleException("Incorrect Fabric metadata in $artifact")
+                    }
+                } else if (!contents.contains("version=\"$expected\"") ||
+                           !contents.contains("versionRange=\"[${target.minecraft}]\"")) {
+                    throw new GradleException("Incorrect version metadata in $artifact")
+                }
+            }
+            logger.lifecycle("Verified $expected")
+        }
+    }
+}
+
+tasks.register('publishModrinthAll') {
+    group = 'publishing'
+    description = 'Builds and uploads the targets in this Gradle build.'
+    dependsOn(builds)
+    dependsOn(matrix.keySet().collect { ":${it}:modrinth" })
+}
+
+gradle.projectsEvaluated {
+    def previous = null
+    matrix.keySet().each { name ->
+        def upload = tasks.getByPath(":${name}:modrinth")
+        upload.mustRunAfter(builds)
+        if (previous != null) upload.mustRunAfter(previous)
+        previous = upload
+    }
+}

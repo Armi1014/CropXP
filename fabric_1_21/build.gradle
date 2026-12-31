@@ -1,8 +1,6 @@
-ext.minecraft_version = '1.21'
 ext.yarn_mappings = '1.21+build.9'
 ext.fabric_api_version = '0.100.8+1.21'
 ext.cloth_config_version = '15.0.140'
 ext.mod_menu_version = '11.0.4'
-ext.java_version = 21
 
 apply from: rootProject.file('gradle/fabric-target.gradle')

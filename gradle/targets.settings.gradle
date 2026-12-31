@@ -1,0 +1,40 @@
+import groovy.json.JsonSlurper
+
+def modern = settings.rootProject.name == 'CropXP-modern'
+def workspace = modern ? settingsDir.parentFile : settingsDir
+def family = modern ? 'modern' : 'standard'
+def matrix = new JsonSlurper().parse(new File(workspace, 'gradle/targets.json'))
+def seen = [] as Set
+def targets = [:]
+matrix.each { target ->
+    def loader = target.loader
+    if (!(loader in ['fabric', 'forge', 'neoforge']) ||
+        !(target.minecraft ==~ /\d+\.\d+(\.\d+)?/) ||
+        !(target.build in ['standard', 'modern']) ||
+        !(target.java instanceof Integer) || target.java < 17 ||
+        !(target.sources instanceof List) || !target.sources) {
+        throw new GradleException("Invalid CropXP target: $target")
+    }
+    def name = loader + '_' + target.minecraft.replace('.', '_')
+    if (!seen.add(name)) {
+        throw new GradleException("Duplicate target: $name")
+    }
+    target.sources.each { dir ->
+        if (!(dir ==~ /[a-z0-9_]+/) || !dir.startsWith(loader + '_') ||
+            !new File(workspace, "$dir/src/main/java").isDirectory()) {
+            throw new GradleException("Invalid shared sources for $name: $dir")
+        }
+    }
+    def module = new File(workspace, name)
+    if (!new File(module, 'build.gradle').isFile()) {
+        throw new GradleException("Missing module: $name")
+    }
+    if (target.build == family) {
+        include(name)
+        project(":$name").projectDir = module
+        targets[name] = target
+    }
+}
+if (!targets) throw new GradleException("No $family targets configured")
+gradle.ext.cropTargets = targets
+gradle.ext.cropWorkspace = workspace

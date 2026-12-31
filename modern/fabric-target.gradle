@@ -21,14 +21,16 @@ loom {
 def workspaceRoot = rootProject.workspaceRoot
 sourceSets {
     main {
-        java {
-            srcDir new File(workspaceRoot, 'common/src/main/java')
-            srcDir new File(workspaceRoot, 'fabric_26_common/src/main/java')
-        }
-        resources.srcDir new File(workspaceRoot, 'common/src/main/resources')
+        java.srcDir new File(rootProject.workspaceRoot, 'common/src/main/java')
+        java.srcDirs project.sharedSources.collect { new File(it, 'src/main/java') }
+        resources.srcDir new File(rootProject.workspaceRoot, 'common/src/main/resources')
     }
-    client.java.srcDir new File(workspaceRoot, 'fabric_26_common/src/client/java')
-    test.java.srcDir new File(workspaceRoot, 'common/src/test/java')
+    client {
+        java.srcDirs project.sharedSources.collect { new File(it, 'src/client/java') }
+    }
+    test {
+        java.srcDir new File(rootProject.workspaceRoot, 'common/src/test/java')
+    }
 }
 
 repositories {
@@ -43,7 +45,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     implementation "me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}"
     compileOnly "com.terraformersmc:modmenu:${mod_menu_version}"
-    if (project.hasProperty('includeModMenuRuntime')) {
+    if ((findProperty('includeModMenuRuntime') ?: 'false').toBoolean()) {
         clientRuntimeOnly "com.terraformersmc:modmenu:${mod_menu_version}"
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'

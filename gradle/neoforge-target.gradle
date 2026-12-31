@@ -16,25 +16,17 @@ java {
 
 sourceSets {
     main {
-        java {
-            srcDir rootProject.file('common/src/main/java')
-            srcDir rootProject.file('neoforge_common/src/main/java')
-        }
-        resources {
-            srcDir rootProject.file('common/src/main/resources')
-        }
+        java.srcDir new File(rootProject.workspaceRoot, 'common/src/main/java')
+        java.srcDirs project.sharedSources.collect { new File(it, 'src/main/java') }
+        resources.srcDir new File(rootProject.workspaceRoot, 'common/src/main/resources')
     }
     client {
-        java {
-            srcDir rootProject.file('neoforge_common/src/client/java')
-        }
+        java.srcDirs project.sharedSources.collect { new File(it, 'src/client/java') }
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += output + sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
     test {
-        java {
-            srcDir rootProject.file('common/src/test/java')
-        }
+        java.srcDir new File(rootProject.workspaceRoot, 'common/src/test/java')
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += output + sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
@@ -150,8 +142,6 @@ tasks.withType(Test).configureEach {
     useJUnitPlatform()
 }
 
-if (project.path in rootProject.ext.modrinthPublishProjectPaths) {
-    ext.modrinthLoader = 'neoforge'
-    ext.modrinthUploadTaskName = 'jar'
-    apply from: rootProject.file('gradle/modrinth-target.gradle')
-}
+ext.modrinthLoader = 'neoforge'
+ext.modrinthUploadTaskName = 'jar'
+apply from: rootProject.file('gradle/modrinth-target.gradle')
