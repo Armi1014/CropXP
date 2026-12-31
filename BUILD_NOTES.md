@@ -76,7 +76,7 @@ The live command resumes that same set of files. It checks Modrinth loader, game
 - Before a GitHub draft exists, use `-IncludeGitHub -DryRun -Resume` to check a partial upload. Resume skips only matching Modrinth versions. A changed bundle, changed source or mismatched remote version stops the process. Do not rebuild over the original files.
 - If a GitHub draft already exists, inspect its tag, author, source and assets. The script refuses to replace it. Resolve the incomplete draft separately before retrying.
 - Without `-IncludeGitHub`, the original Modrinth-only workflow is still available. Its manual GitHub Actions job never creates a GitHub release. See [workflow setup](README.md#github-actions).
-- [CurseForge](docs/curseforge/README.md) is a separate manual submission. Refresh its upload sheet and gallery when preparing a different release.
+- Use the [CurseForge uploader](docs/curseforge/README.md#api-uploads) on the same verified release bundle. It runs separately and defaults to a plan without uploads.
 
 ## Recovery context
 
