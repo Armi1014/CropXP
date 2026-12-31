@@ -23,26 +23,32 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Test release packaging and validation
+        shell: pwsh
+        run: .\scripts\Test-Release.ps1
 
       - name: Build and test standard targets
         shell: pwsh
         run: .\gradlew.bat cleanAllTargets buildAllTargets "-Dorg.gradle.jvmargs=-Xmx4G" --max-workers=2 --no-daemon
 
+      - name: Select verified release JARs
+        id: jars
+        shell: pwsh
+        run: .\scripts\Get-ArtifactPaths.ps1 -Build standard
+
       - name: Upload standard release JARs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cropxp-standard-${{ github.sha }}
-          path: |
-            **/build/libs/*.jar
-            !**/build/libs/*-sources.jar
-            !**/build/libs/*-dev.jar
+          path: ${{ steps.jars.outputs.paths }}
           if-no-files-found: error
           retention-days: 14
 
@@ -55,25 +61,27 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Build and test modern targets
         shell: pwsh
         run: .\modern\gradlew.bat -p modern cleanAllTargets buildModernTargets --no-daemon
 
+      - name: Select verified release JARs
+        id: jars
+        shell: pwsh
+        run: .\scripts\Get-ArtifactPaths.ps1 -Build modern
+
       - name: Upload modern release JARs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cropxp-modern-${{ github.sha }}
-          path: |
-            **/build/libs/*.jar
-            !**/build/libs/*-sources.jar
-            !**/build/libs/*-dev.jar
+          path: ${{ steps.jars.outputs.paths }}
           if-no-files-found: error
           retention-days: 14
