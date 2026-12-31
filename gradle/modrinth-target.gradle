@@ -51,7 +51,12 @@ modrinth {
     })
     getVersionType().set(modrinthConfig.map { it.versionType })
     getDebugMode().set(modrinthConfig.map { it.debugMode })
-    uploadFile = tasks.named(project.ext.modrinthUploadTaskName)
+    def bundle = project.findProperty('cropReleaseDir')
+    if (bundle) {
+        uploadFile = new File(bundle.toString(), "${project.mod_id}-${project.ext.modrinthLoader}-${minecraft_version}-${project.version}.jar")
+    } else {
+        uploadFile = tasks.named(project.ext.modrinthUploadTaskName)
+    }
     gameVersions = [minecraft_version]
     loaders = [project.ext.modrinthLoader]
 }
