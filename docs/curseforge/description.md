@@ -1,23 +1,24 @@
-# What if your wheat field could help pay for your next enchantment?
+![CropXP farm at golden hour. Harvest crops. Earn XP.](https://cdn.modrinth.com/data/d3lKBDnb/images/2be0fc7ca7fc77aeafa0558f9a3e19b6d4665374.jpg)
 
-Bring in a row of ripe wheat and collect the XP orbs along with the grain. CropXP gives **1–3 XP per mature crop** by default. Break the plant too early and you get no XP.
+Harvest a row of ripe wheat in Survival and you'll pick up **1–3 XP per plant** along with the wheat and seeds. Break it too early and you get no XP.
 
-## What can I harvest?
-
-Wheat, carrots, potatoes, beetroot, cocoa, nether wart and more. You can also pick sweet berries and glow berries. Many modded crops work automatically. Add rules for others using the block ID and the properties that mark a ripe plant.
-
-If another mod lets you harvest by right-clicking, CropXP can reward the harvest when the plant stays in place and becomes unripe. It doesn't replant crops for you.
-
-## Make it fit your world
-
-Want carrots to give XP every time but wheat only half the time? Open `/cropxp config` in singleplayer. Set the XP range, chance and individual crop overrides. Creative players get no XP by default.
+Carrots, potatoes, beetroot, cocoa and nether wart count too. You can even earn XP underground by picking glow berries. Right-click the vine or a sweet berry bush and leave it growing for the next harvest.
 
 ## Installation
 
-1. Choose **one** file that matches your Minecraft version and mod loader.
-2. On Fabric, install [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) and [Cloth Config](https://www.curseforge.com/minecraft/mc-mods/cloth-config). Mod Menu is optional. Forge and NeoForge need no extra mods.
-3. Put the files in your mods folder. For multiplayer, install CropXP on the server. Joining players can earn XP without installing CropXP themselves.
+Choose the file for your Minecraft version and loader under **Files** and put it in the `mods` folder. For multiplayer, **only the server needs CropXP**.
 
-The settings screen needs CropXP on the client and is read-only on a dedicated server. On version 1.1.2, edit `config/cropxp.json` on the server and restart it to apply changes.
+- **Fabric** requires [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) and [Cloth Config](https://www.curseforge.com/minecraft/mc-mods/cloth-config). [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) is optional.
+- **Forge and NeoForge** need no extra mods.
 
-[Source code](https://github.com/Armi1014/CropXP) · [Report a problem](https://github.com/Armi1014/CropXP/issues)
+## Set your own rewards
+
+Want wheat to give XP half the time and carrots to give it every time? Run `/cropxp config` in singleplayer to change the XP range and chance for each crop.
+
+On a dedicated server, the settings screen is read-only. Edit `config/cropxp.json` on the server and restart it to apply changes in 1.1.2.
+
+## Modded crops
+
+CropXP recognizes many modded crops automatically. You can add others by block ID and specify which growth stage counts as ripe. If another mod lets you right-click to harvest, the same plant needs to stay in place and return to an unripe stage for XP to drop. CropXP doesn't replant crops.
+
+[Report a bug](https://github.com/Armi1014/CropXP/issues)

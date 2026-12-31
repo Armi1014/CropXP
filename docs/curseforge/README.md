@@ -7,23 +7,25 @@ Project 1924706. All 22 stable 1.1.2 files have been submitted, including two re
 | Game and type | Minecraft Java Edition, Mods |
 | Name | CropXP |
 | Project ID | 1924706 |
-| Summary | Earn XP from ripe crops and berries. Set the chance and XP per crop, even on servers where players don't have the mod. |
+| Summary | Earn XP from ripe crops and berries. Customize rewards for each crop. In multiplayer, only the server needs CropXP. |
 | Categories | Farming, Server Utility where available |
 | License | CC0-1.0 |
-| Avatar | [512 × 512 PNG](icon-1.1.2.png) |
+| Avatar | [512 × 512 PNG](../media/modrinth-icon.png) |
 | Description | [English copy](description.md) |
 | Source | https://github.com/Armi1014/CropXP |
 | Issues | https://github.com/Armi1014/CropXP/issues |
 
 ## Gallery order
 
-1. [Harvest crops. Earn XP.](../media/01-cropxp.jpg) • CropXP adds experience to your harvest.
-2. [Golden hour](../media/02-wheat.jpg) • Ripe wheat drops 1–3 XP by default, alongside wheat and seeds.
-3. [Down the carrot rows](../media/03-carrots.jpg) • Gather the carrots and collect the XP orbs before moving to the next row.
-4. [After sunset](../media/04-sweet-berries.jpg) • Right-click a ripe sweet berry bush to pick the berries and earn XP. The bush stays planted.
-5. [Survival harvest](../media/05-potatoes.jpg) • Pick up XP in Survival as you dig up potatoes.
-6. [Underground harvest](../media/06-glow-berries.jpg) • Pick glow berries from cave vines and collect XP underground.
-7. [Your reward rules](../media/07-settings.png) • Set the XP range, reward chance and crop overrides in the Fabric settings screen.
+Use the first image as the cover. The description embeds that same image from the CropXP gallery on Modrinth.
+
+1. [Harvest crops. Earn XP.](../media/01-cropxp.jpg) • A wheat field at golden hour. Captured with Complementary Reimagined, an optional shader pack.
+2. [Underground Harvest](../media/06-glow-berries.jpg) • Pick glow berries from cave vines and collect XP without breaking the vines.
+3. [Golden Hour](../media/02-wheat.jpg) • Break ripe wheat to collect wheat, seeds and 1–3 XP by default.
+4. [Down the Carrot Rows](../media/03-carrots.jpg) • Follow the irrigation channel and collect the XP orbs as you dig up carrots.
+5. [After Sunset](../media/04-sweet-berries.jpg) • Right-click to pick sweet berries and earn XP. The bush stays planted.
+6. [Survival Harvest](../media/05-potatoes.jpg) • Dig up a row of ripe potatoes in Survival and watch your XP bar fill up.
+7. [Your Reward Rules](../media/07-settings.png) • Adjust the XP range and drop chance for each crop. Shown here on Fabric with Cloth Config.
 
 The images show the published Fabric 1.20.1 build of CropXP 1.1.2 in a staged Minecraft world. The cover has a promotional title. The lighting comes from [Complementary Reimagined](https://modrinth.com/shader/complementary-reimagined/version/fokAwHpM) with Iris. The shader is optional. Keep the 1.2.0-dev commands out of this release.
 
