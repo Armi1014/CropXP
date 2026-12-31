@@ -1,6 +1,6 @@
 # CurseForge submission kit
 
-Prepared for the stable 1.1.2 files. The listing has not been submitted. Verify name availability in the [submission form](https://authors.curseforge.com/#/projects/create/choose-game) before publishing.
+Prepared for the stable 1.1.2 files. Verify name availability in the [submission form](https://authors.curseforge.com/#/projects/create/choose-game) before publishing.
 
 | Field | Suggested value |
 | --- | --- |
@@ -10,19 +10,22 @@ Prepared for the stable 1.1.2 files. The listing has not been submitted. Verify 
 | Summary | Earn XP from ripe crops and berries. Set the chance and XP per crop, even on servers where players don't have the mod. |
 | Categories | Farming, Server Utility where available |
 | License | CC0-1.0 |
-| Avatar | [512 × 512 PNG](../../common/src/main/resources/assets/cropxp/icon.png) |
+| Avatar | [512 × 512 PNG](icon-1.1.2.png) |
 | Description | [English copy](description.md) |
 | Source | https://github.com/Armi1014/CropXP |
 | Issues | https://github.com/Armi1014/CropXP/issues |
 
 ## Gallery order
 
-1. [Harvest at sunset](../media/sunset.png) • Ripe wheat drops seeds, wheat and XP.
-2. [Before](../media/field.png) • Let the field ripen before harvesting.
-3. [After](../media/wheat.png) • Gather the XP orbs with your crops.
-4. [Settings](../media/settings.png) • Pick an XP range and a chance per harvest.
+1. [Harvest crops. Earn XP.](../media/01-cropxp.jpg) • CropXP adds experience to your harvest.
+2. [Golden hour](../media/02-wheat.jpg) • Ripe wheat drops 1–3 XP by default, alongside wheat and seeds.
+3. [Down the carrot rows](../media/03-carrots.jpg) • Gather the carrots and collect the XP orbs before moving to the next row.
+4. [After sunset](../media/04-sweet-berries.jpg) • Right-click a ripe sweet berry bush to pick the berries and earn XP. The bush stays planted.
+5. [Survival harvest](../media/05-potatoes.jpg) • Pick up XP in Survival as you dig up potatoes.
+6. [Underground harvest](../media/06-glow-berries.jpg) • Pick glow berries from cave vines and collect XP underground.
+7. [Your reward rules](../media/07-settings.png) • Set the XP range, reward chance and crop overrides in the Fabric settings screen.
 
-Captured on a development build. These four features are available in 1.1.2. Hold back the [debug shot](../media/debug.png) and the two admin commands until 1.2.0. The stable files still have the original in-game icon.
+The images show the published Fabric 1.20.1 build of CropXP 1.1.2 in a staged Minecraft world. The cover has a promotional title. The lighting comes from [Complementary Reimagined](https://modrinth.com/shader/complementary-reimagined/version/fokAwHpM) with Iris. The shader is optional. Keep the 1.2.0-dev commands out of this release.
 
 ## Files
 

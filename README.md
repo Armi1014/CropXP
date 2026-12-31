@@ -1,12 +1,10 @@
-<img src="common/src/main/resources/assets/cropxp/icon.png" width="92" align="right" alt="CropXP sprout and XP orb">
-
 # CropXP
 
 [![Build and test](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml/badge.svg)](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml)
 
 **Grow wheat. Pick berries. Earn XP.** A ripe crop drops 1–3 XP by default. Pick it early and you get none. Change the rewards per crop, or keep the defaults and start farming.
 
-![Experience orbs and wheat after a harvest in CropXP](docs/media/sunset.png)
+[![CropXP farm at golden hour, with wheat fields and a windmill](docs/media/01-cropxp.jpg)](docs/GALLERY.md)
 
 Install CropXP in singleplayer or on a server. Players can earn XP without installing the mod on their clients. Choose one file for your Minecraft version and loader. Fabric also needs Fabric API and Cloth Config.
 

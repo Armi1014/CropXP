@@ -1,17 +1,31 @@
 # CropXP in game
 
-| Ready to harvest | A moment later |
-| --- | --- |
-| ![Ripe wheat](media/field.png) | ![Wheat, seeds and XP orbs](media/wheat.png) |
+![CropXP farm at golden hour](media/01-cropxp.jpg)
 
-![Golden hour harvest](media/sunset.png)
+## Pick a ripe crop
+
+| Wheat | Carrots |
+| --- | --- |
+| ![Wheat, seeds and XP at sunset](media/02-wheat.jpg) | ![Carrots and XP beside an irrigation channel](media/03-carrots.jpg) |
+
+## Pick berries by hand
+
+| Sweet berries at dusk | Glow berries underground |
+| --- | --- |
+| ![Picking a ripe sweet berry bush](media/04-sweet-berries.jpg) | ![Collecting glow berries from cave vines](media/06-glow-berries.jpg) |
+
+## Collect the XP in Survival
+
+![Potatoes and green XP orbs above a potato field](media/05-potatoes.jpg)
 
 ## Set the reward
 
-![Fabric configuration editor](media/settings.png)
+![CropXP settings in Cloth Config](media/07-settings.png)
 
-## Check the active rules (1.2.0-dev)
+### Capture notes
 
-![Admin debug command in chat](media/debug.png)
+Captured in Minecraft Java 1.20.1 with the published CropXP 1.1.2 Fabric JAR, Fabric API, Cloth Config, Iris 1.7.6, Sodium 0.5.13 and [Complementary Reimagined r5.10.1](https://modrinth.com/shader/complementary-reimagined/version/fokAwHpM). Shaders are optional. The farm and cave were built for these screenshots. A test driver used Survival block breaking and berry picking to trigger real rewards with the default settings. Only the cover has a promotional title. The scenery, shader and capture tools are not part of CropXP.
 
-These are unedited 1600 × 900 screenshots from Minecraft Java 1.20.1 with Fabric, Cloth Config and CropXP 1.2.0-dev. An external test driver built the farm in an isolated world, broke mature wheat through the Survival player's interaction manager and used Minecraft's screenshot recorder. The XP orbs came from CropXP. The driver is excluded from all release files. The first four images show features also present in 1.1.2. Reserve the command screenshot for the next release.
+### Development preview
+
+[Admin debug command in 1.2.0-dev](media/debug.png) is separate from the 1.1.2 gallery.
