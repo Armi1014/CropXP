@@ -81,6 +81,7 @@ subprojects { module ->
     module.ext.minecraft_version = target.minecraft
     module.ext.minecraft_version_range = "[${target.minecraft}]"
     module.ext.java_version = target.java
+    module.ext.releaseId = "${rootProject.mod_base_version}-${target.loader}-${target.minecraft}".toString()
     module.ext.sharedSources = target.sources.collect { new File(rootProject.workspaceRoot, it) }
 }
 
@@ -112,9 +113,12 @@ subprojects { module ->
         dependsOn(module.tasks.named('build'))
         doLast {
             def artifact = module.tasks.named(module.modrinthUploadTaskName).get().archiveFile.get().asFile
-            def expected = "${rootProject.mod_base_version}-${target.loader}-${target.minecraft}".toString()
+            def expected = rootProject.mod_base_version.toString()
             if (module.modrinthLoader != target.loader || module.version.toString() != expected) {
                 throw new GradleException("Wrong loader or version for ${module.name}: expected $expected")
+            }
+            if (artifact.name != "${rootProject.mod_id}-${target.loader}-${target.minecraft}-${expected}.jar") {
+                throw new GradleException("Wrong release file name: $artifact")
             }
             new ZipFile(artifact).withCloseable { jar ->
                 def fabric = target.loader == 'fabric'
@@ -124,6 +128,13 @@ subprojects { module ->
                 [metadata, icon, 'net/laslow/cropxp/CropXP.class',
                  'net/laslow/cropxp/config/CropXPConfigManager.class'].each { path ->
                     if (jar.getEntry(path) == null) throw new GradleException("Missing $path in $artifact")
+                }
+                def entryPoint = jar.getEntry('net/laslow/cropxp/CropXP.class')
+                new DataInputStream(jar.getInputStream(entryPoint)).withCloseable { input ->
+                    input.skipBytes(6)
+                    if (input.readUnsignedShort() != target.java + 44) {
+                        throw new GradleException("Expected Java ${target.java} bytecode in $artifact")
+                    }
                 }
                 def contents = jar.getInputStream(jar.getEntry(metadata)).getText('UTF-8')
                 if (fabric) {
@@ -137,7 +148,7 @@ subprojects { module ->
                     throw new GradleException("Incorrect version metadata in $artifact")
                 }
             }
-            logger.lifecycle("Verified $expected")
+            logger.lifecycle("Verified ${module.releaseId}")
         }
     }
 }

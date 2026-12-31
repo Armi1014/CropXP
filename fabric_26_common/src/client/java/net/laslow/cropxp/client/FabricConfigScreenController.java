@@ -39,7 +39,7 @@ public final class FabricConfigScreenController {
     private static void localError(Screen parent, ConfigEditorModel model, String message) {
         pendingError = () -> {
             Minecraft client = Minecraft.getInstance();
-            client.gui.setScreen(build(parent, model, List.of("Save failed: " + message), true));
+            ScreenAccess.open(client, build(parent, model, List.of("Save failed: " + message), true));
         };
     }
 
@@ -87,7 +87,7 @@ public final class FabricConfigScreenController {
 
     public static void openSnapshot(String json, long revision, boolean canEdit, String warningText, String unavailableReason) {
         Minecraft client = Minecraft.getInstance();
-        Screen parent = requestedParent != null ? requestedParent : client.gui.screen();
+        Screen parent = requestedParent != null ? requestedParent : ScreenAccess.current(client);
         requestedParent = null;
         activeParent = parent;
         CropXPConfigManager.Snapshot snapshot = new CropXPConfigManager.Snapshot(
@@ -107,7 +107,7 @@ public final class FabricConfigScreenController {
                     + (message == null || message.isBlank() ? exception.getClass().getSimpleName() : message)
             );
         }
-        client.gui.setScreen(build(parent, model, snapshot.warnings(), false));
+        ScreenAccess.open(client, build(parent, model, snapshot.warnings(), false));
     }
 
     public static void handleSaveResult(boolean success, String message) {

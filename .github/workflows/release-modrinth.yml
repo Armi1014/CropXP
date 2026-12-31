@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: Release version, for example 1.1.1
+        description: Release version, for example 1.1.2
         required: true
         type: string
-        default: 1.1.1
+        default: 1.1.2
       dry_run:
         description: Validate every upload without publishing
         required: true

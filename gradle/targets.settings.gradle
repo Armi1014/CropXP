@@ -3,6 +3,7 @@ import groovy.json.JsonSlurper
 def modern = settings.rootProject.name == 'CropXP-modern'
 def workspace = modern ? settingsDir.parentFile : settingsDir
 def family = modern ? 'modern' : 'standard'
+def selectedLoader = providers.gradleProperty('cropLoader').orNull
 def matrix = new JsonSlurper().parse(new File(workspace, 'gradle/targets.json'))
 def seen = [] as Set
 def targets = [:]
@@ -20,8 +21,8 @@ matrix.each { target ->
         throw new GradleException("Duplicate target: $name")
     }
     target.sources.each { dir ->
-        if (!(dir ==~ /[a-z0-9_]+/) || !dir.startsWith(loader + '_') ||
-            !new File(workspace, "$dir/src/main/java").isDirectory()) {
+        if (!(dir ==~ /[a-z0-9_]+/) || !(dir.startsWith(loader + '_') || dir.startsWith('mc_')) ||
+            !['main', 'client'].any { new File(workspace, "$dir/src/$it/java").isDirectory() }) {
             throw new GradleException("Invalid shared sources for $name: $dir")
         }
     }
@@ -29,7 +30,7 @@ matrix.each { target ->
     if (!new File(module, 'build.gradle').isFile()) {
         throw new GradleException("Missing module: $name")
     }
-    if (target.build == family) {
+    if (target.build == family && (!selectedLoader || loader == selectedLoader)) {
         include(name)
         project(":$name").projectDir = module
         targets[name] = target

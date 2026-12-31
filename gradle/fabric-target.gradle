@@ -9,7 +9,7 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 
-version = "${mod_base_version}-fabric-${minecraft_version}"
+version = rootProject.mod_base_version
 
 base {
     archivesName = "${mod_id}-fabric-${minecraft_version}"

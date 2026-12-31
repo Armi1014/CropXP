@@ -6,8 +6,17 @@
   {"loader": "forge", "minecraft": "1.20.1", "build": "standard", "java": 17, "sources": ["forge_common", "forge_1_20_common"]},
   {"loader": "neoforge", "minecraft": "1.21.1", "build": "standard", "java": 21, "sources": ["neoforge_common"]},
   {"loader": "neoforge", "minecraft": "1.21.11", "build": "standard", "java": 21, "sources": ["neoforge_common"]},
-  {"loader": "fabric", "minecraft": "26.2", "build": "modern", "java": 25, "sources": ["fabric_26_common"]},
+  {"loader": "fabric", "minecraft": "26.2", "build": "modern", "java": 25, "sources": ["fabric_26_common", "mc_26_2plus"]},
   {"loader": "forge", "minecraft": "1.21.1", "build": "modern", "java": 21, "sources": ["forge_common", "forge_1_21_common"]},
-  {"loader": "forge", "minecraft": "26.2", "build": "modern", "java": 25, "sources": ["forge_26_common"]},
-  {"loader": "neoforge", "minecraft": "26.2", "build": "modern", "java": 25, "sources": ["neoforge_26_common"]}
+  {"loader": "forge", "minecraft": "26.2", "build": "modern", "java": 25, "sources": ["forge_26_common", "mc_26_2plus"]},
+  {"loader": "neoforge", "minecraft": "26.2", "build": "modern", "java": 25, "sources": ["neoforge_26_common", "mc_26_2plus"]},
+  {"loader": "fabric", "minecraft": "26.1.2", "build": "modern", "java": 25, "sources": ["fabric_26_common", "mc_26_1"]},
+  {"loader": "forge", "minecraft": "26.1.2", "build": "modern", "java": 25, "sources": ["forge_26_common", "mc_26_1"]},
+  {"loader": "neoforge", "minecraft": "26.1.2", "build": "modern", "java": 25, "sources": ["neoforge_26_common", "mc_26_1"]},
+  {"loader": "fabric", "minecraft": "26.3", "build": "modern", "java": 25, "sources": ["fabric_26_common", "mc_26_2plus"]},
+  {"loader": "forge", "minecraft": "26.3", "build": "modern", "java": 25, "sources": ["forge_26_common", "mc_26_2plus"]},
+  {"loader": "neoforge", "minecraft": "26.3", "build": "modern", "java": 25, "sources": ["neoforge_26_common", "mc_26_2plus"]},
+  {"loader": "fabric", "minecraft": "26.4.1", "build": "modern", "java": 25, "sources": ["fabric_26_common", "mc_26_2plus"]},
+  {"loader": "forge", "minecraft": "26.4.1", "build": "modern", "java": 25, "sources": ["forge_26_common", "mc_26_2plus"]},
+  {"loader": "neoforge", "minecraft": "26.4.1", "build": "modern", "java": 25, "sources": ["neoforge_26_common", "mc_26_2plus"]}
 ]

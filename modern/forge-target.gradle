@@ -1,7 +1,7 @@
 apply plugin: 'java'
 apply plugin: 'net.minecraftforge.gradle'
 
-version = "${rootProject.mod_base_version}-forge-${minecraft_version}"
+version = rootProject.mod_base_version
 
 base {
     archivesName = "${rootProject.mod_id}-forge-${minecraft_version}"

@@ -1,6 +1,6 @@
 apply plugin: 'net.fabricmc.fabric-loom'
 
-version = "${rootProject.mod_base_version}-fabric-${minecraft_version}"
+version = rootProject.mod_base_version
 base { archivesName = "${rootProject.mod_id}-fabric-${minecraft_version}" }
 
 java {

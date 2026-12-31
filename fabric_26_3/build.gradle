@@ -1,0 +1,6 @@
+ext.fabric_loader_version = '0.20.1'
+ext.fabric_api_version = '0.170.0+26.3'
+ext.cloth_config_version = '26.3.172'
+ext.mod_menu_version = '21.0.3'
+
+apply from: rootProject.file('fabric-target.gradle')

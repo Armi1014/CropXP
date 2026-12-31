@@ -1,0 +1,4 @@
+ext.neo_version = '26.3.0.119'
+ext.loader_version_range = '[1,)'
+
+apply from: rootProject.file('neoforge-target.gradle')

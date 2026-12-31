@@ -1,0 +1,7 @@
+ext.forge_version = '64.1.9'
+ext.forge_version_range = '[64,)'
+ext.loader_version_range = '[64,)'
+ext.mapping_channel = 'official'
+ext.mapping_version = minecraft_version
+
+apply from: rootProject.file('forge-target.gradle')

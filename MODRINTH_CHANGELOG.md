@@ -1,4 +1,9 @@
-# CropXP 1.1.1
+# CropXP 1.1.2
+
+- Add Minecraft 26.1.2, 26.3 and 26.4.1 on Fabric, Forge and NeoForge. NeoForge for 26.4.1 is still in beta.
+- Shorten file names and show the same CropXP version in every loader.
+
+## Also included since 1.1.0
 
 - Protect newer configuration changes and the last valid backup when an editor is left open.
 - Reject duplicate fields, unknown settings and invalid JSON types with a clear error. Keep block state values in quotes.

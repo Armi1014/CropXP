@@ -28,8 +28,8 @@ tasks.register('validateNoExistingModrinthVersion') {
         connection.connectTimeout = 10_000
         connection.readTimeout = 20_000
         def versions = connection.inputStream.withReader('UTF-8') { reader -> new JsonSlurper().parse(reader) }
-        if (versions.any { it.version_number == project.version.toString() }) {
-            throw new GradleException("Modrinth already contains version ${project.version}; refusing to upload a duplicate.")
+        if (versions.any { it.version_number == project.releaseId }) {
+            throw new GradleException("Modrinth already contains version ${project.releaseId}; refusing to upload a duplicate.")
         }
     }
 }
@@ -44,10 +44,10 @@ modrinth {
     getProjectId().set(modrinthConfig.map { it.projectId })
     getToken().set(modrinthConfig.map { it.token })
     getChangelog().set(modrinthConfig.map { it.changelog })
-    getVersionNumber().set(providers.provider { project.version.toString() })
+    getVersionNumber().set(providers.provider { project.releaseId })
     getVersionName().set(providers.provider {
         def loaderName = [fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge'][project.ext.modrinthLoader]
-        "${mod_name} ${loaderName} ${minecraft_version}"
+        "${project.version} | ${loaderName} ${minecraft_version}"
     })
     getVersionType().set(modrinthConfig.map { it.versionType })
     getDebugMode().set(modrinthConfig.map { it.debugMode })

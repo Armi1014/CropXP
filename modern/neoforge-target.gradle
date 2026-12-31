@@ -1,7 +1,7 @@
 apply plugin: 'java-library'
 apply plugin: 'net.neoforged.moddev'
 
-version = "${rootProject.mod_base_version}-neoforge-${minecraft_version}"
+version = rootProject.mod_base_version
 base { archivesName = "${rootProject.mod_id}-neoforge-${minecraft_version}" }
 
 java {
@@ -41,7 +41,11 @@ dependencies {
 }
 
 neoForge {
-    version = project.neo_version
+    enable {
+        version = project.neo_version
+        // Use the patched game binaries. Recompiling 26.3 sources fails in HolderSet.
+        disableRecompilation = true
+    }
     runs {
         client { client() }
         server { server(); programArgument '--nogui' }

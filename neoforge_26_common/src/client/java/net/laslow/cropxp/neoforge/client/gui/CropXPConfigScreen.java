@@ -3,6 +3,7 @@ package net.laslow.cropxp.neoforge.client.gui;
 import java.util.Arrays;
 import java.util.List;
 import net.laslow.cropxp.CropXPCommon;
+import net.laslow.cropxp.client.ScreenAccess;
 import net.laslow.cropxp.config.ConfigEditorModel;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.laslow.cropxp.config.CropXPConfigManager;
@@ -113,7 +114,7 @@ public final class CropXPConfigScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        ScreenAccess.open(minecraft, parent);
     }
 
     private void save() {
@@ -253,19 +254,19 @@ public final class CropXPConfigScreen extends Screen {
 
     public static void receiveSnapshot(long revision, boolean canEdit, String json, String warnings, String unavailableReason) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gui.screen() instanceof CropXPConfigScreen screen && !screen.localMode) {
+        if (ScreenAccess.current(minecraft) instanceof CropXPConfigScreen screen && !screen.localMode) {
             screen.applySnapshot(revision, canEdit, json, warnings, unavailableReason);
             return;
         }
 
-        CropXPConfigScreen screen = new CropXPConfigScreen(minecraft.gui.screen());
-        minecraft.gui.setScreen(screen);
+        CropXPConfigScreen screen = new CropXPConfigScreen(ScreenAccess.current(minecraft));
+        ScreenAccess.open(minecraft, screen);
         screen.applySnapshot(revision, canEdit, json, warnings, unavailableReason);
     }
 
     public static void receiveResult(boolean success, long revision, String json, String message, String warnings) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gui.screen() instanceof CropXPConfigScreen screen && !screen.localMode) {
+        if (ScreenAccess.current(minecraft) instanceof CropXPConfigScreen screen && !screen.localMode) {
             screen.applyResult(success, revision, json, message, warnings);
         }
     }

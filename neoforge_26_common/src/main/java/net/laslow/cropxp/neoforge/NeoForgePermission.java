@@ -1,6 +1,6 @@
 package net.laslow.cropxp.neoforge;
 
-import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class NeoForgePermission {
@@ -9,6 +9,6 @@ public final class NeoForgePermission {
 
     public static boolean canEdit(ServerPlayer player) {
         return !player.level().getServer().isDedicatedServer()
-            && Commands.LEVEL_OWNERS.check(player.permissions());
+            && player.permissions().hasPermission(Permissions.COMMANDS_OWNER);
     }
 }

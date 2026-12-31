@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml/badge.svg)](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml)
 
-CropXP awards configurable experience when players harvest mature vanilla or modded crops. Version 1.1.1 is server-authoritative and supports Fabric, Forge, and NeoForge without requiring every connecting client to install the mod.
+CropXP awards configurable experience when players harvest mature vanilla or modded crops. Version 1.1.2 is server-authoritative and supports Fabric, Forge, and NeoForge without requiring every connecting client to install the mod.
 
 [Download on Modrinth](https://modrinth.com/mod/agricultureplus) · [Report a bug or request a feature](https://github.com/Armi1014/CropXP/issues)
 
@@ -14,15 +14,28 @@ CropXP awards configurable experience when players harvest mature vanilla or mod
 | Fabric | 1.21 | 21 | Cloth Config 15.0.140 |
 | Fabric | 1.21.1 | 21 | Cloth Config 15.0.140 |
 | Fabric | 1.21.11 | 21 | Cloth Config 21.11.153 |
+| Fabric | 26.1.2 | 25 | Cloth Config 26.1.170 |
 | Fabric | 26.2 | 25 | Cloth Config 26.2.155 |
+| Fabric | 26.3 | 25 | Cloth Config 26.3.172 |
+| Fabric | 26.4.1 | 25 | Cloth Config 26.4.173 |
 | Forge | 1.20.1 | 17 | Native Mods screen + vanilla widgets |
 | Forge | 1.21.1 | 21 | Native Mods screen + vanilla widgets |
+| Forge | 26.1.2 | 25 | Native Mods screen + vanilla widgets |
 | Forge | 26.2 | 25 | Native Mods screen + vanilla widgets |
+| Forge | 26.3 | 25 | Native Mods screen + vanilla widgets |
+| Forge | 26.4.1 | 25 | Native Mods screen + vanilla widgets |
 | NeoForge | 1.21.1 | 21 | Native Mods screen + vanilla widgets |
 | NeoForge | 1.21.11 | 21 | Native Mods screen + vanilla widgets |
+| NeoForge | 26.1.2 | 25 | Native Mods screen + vanilla widgets |
 | NeoForge | 26.2 | 25 | Native Mods screen + vanilla widgets |
+| NeoForge | 26.3 | 25 | Native Mods screen + vanilla widgets |
+| NeoForge | 26.4.1 | 25 | Native Mods screen + vanilla widgets |
 
 Fabric API and Cloth Config are required on Fabric. Mod Menu is optional. Forge and NeoForge do not use Cloth Config or Mod Menu.
+
+The 26.2 and 26.4.1 NeoForge builds target NeoForge 26.2.0.54-beta and 26.4.1.8-beta respectively. Use the exact Minecraft version listed on the file.
+
+Release files follow `cropxp-<loader>-<minecraft>-<version>.jar`, for example `cropxp-fabric-26.3-1.1.2.jar`. The in-game version is `1.1.2`. Modrinth displays `1.1.2 | Fabric 26.3` and uses `1.1.2-fabric-26.3` as the unique version number for updates and duplicate detection.
 
 ## Issues and feedback
 
@@ -103,7 +116,7 @@ Run `/cropxp config` while connected to inspect the active world's authoritative
 
 ## Build and test
 
-Run the root/standard build with JDK 21 and the isolated `modern` build with JDK 25. The targets themselves use Java 17 for Minecraft 1.20.1, Java 21 for the 1.21.x line, and Java 25 for Minecraft 26.2. GitHub Actions selects the correct build JDK automatically.
+Run the root/standard build with JDK 21 and the isolated `modern` build with JDK 25. The targets themselves use Java 17 for Minecraft 1.20.1, Java 21 for the 1.21.x line, and Java 25 for Minecraft 26.x. GitHub Actions selects the correct build JDK automatically.
 
 ```powershell
 .\gradlew.bat cleanAllTargets buildAllTargets
@@ -111,6 +124,8 @@ Run the root/standard build with JDK 21 and the isolated `modern` build with JDK
 ```
 
 Both aggregate tasks run each module's tests and check the actual release JAR, including the mod version, Minecraft version, entry point and icon. Use `:module:verifyReleaseJar` to build and check just one target. The two builds share the release version in `gradle.properties`.
+
+To configure just one loader, add `-PcropLoader=fabric`, `-PcropLoader=forge` or `-PcropLoader=neoforge`. For example, `.\modern\gradlew.bat -p modern -PcropLoader=fabric :fabric_26_3:verifyReleaseJar` skips Forge and NeoForge setup. Omit the filter for full release builds.
 
 Run one client:
 
@@ -152,20 +167,20 @@ Loader-specific `runServer` tasks are also available. Development servers stop a
 Set the first line of the changelog to `# CropXP <release version>`. Dry-run the complete payload first:
 
 ```powershell
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -DryRun
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2 -DryRun
 ```
 
 After a partial publication, use resume mode so versions already visible on Modrinth are skipped:
 
 ```powershell
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -DryRun -Resume
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1 -Resume
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2 -DryRun -Resume
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2 -Resume
 ```
 
 Live publication:
 
 ```powershell
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.1
+.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2
 ```
 
 The token is read from `MODRINTH_TOKEN`, the temporary `%USERPROFILE%\.codex\modrinth-token.tmp`, or the Windows DPAPI-encrypted `%USERPROFILE%\.codex\modrinth-token.dpapi`; it is never stored in the project.

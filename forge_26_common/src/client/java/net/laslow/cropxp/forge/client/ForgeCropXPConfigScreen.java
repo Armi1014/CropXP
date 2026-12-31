@@ -3,6 +3,7 @@ package net.laslow.cropxp.forge.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.laslow.cropxp.CropXPCommon;
+import net.laslow.cropxp.client.ScreenAccess;
 import net.laslow.cropxp.config.ConfigEditorModel;
 import net.laslow.cropxp.config.CropXPConfigManager;
 import net.minecraft.client.gui.components.Button;
@@ -246,7 +247,7 @@ public final class ForgeCropXPConfigScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        ScreenAccess.open(minecraft, parent);
     }
 
     private static String safeMessage(Exception exception) {

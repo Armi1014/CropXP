@@ -2,6 +2,7 @@ package net.laslow.cropxp.forge.client;
 
 import java.util.List;
 import net.laslow.cropxp.CropXPCommon;
+import net.laslow.cropxp.client.ScreenAccess;
 import net.laslow.cropxp.config.ConfigEditorModel;
 import net.laslow.cropxp.config.CropXPConfigManager;
 import net.laslow.cropxp.forge.ForgeCropXPNetwork;
@@ -9,8 +10,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -24,7 +26,8 @@ public final class ForgeCropXPClient implements ForgeCropXPNetwork.ClientReceive
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         ForgeCropXPNetwork.setClientReceiver(INSTANCE);
-        MinecraftForge.registerConfigScreen((minecraft, parent) -> INSTANCE.createScreen(parent));
+        ModList.getModContainerById(CropXPCommon.MOD_ID).orElseThrow().registerExtensionPoint(
+            ConfigScreenFactory.class, () -> new ConfigScreenFactory(INSTANCE::createScreen));
     }
 
     public ForgeCropXPConfigScreen createScreen(Screen parent) {
@@ -73,7 +76,7 @@ public final class ForgeCropXPClient implements ForgeCropXPNetwork.ClientReceive
             current.acceptModel(model, packet.warnings(), null);
         } else {
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.gui.setScreen(new ForgeCropXPConfigScreen(minecraft.gui.screen(), model, packet.warnings(), true));
+            ScreenAccess.open(minecraft, new ForgeCropXPConfigScreen(ScreenAccess.current(minecraft), model, packet.warnings(), true));
         }
     }
 
@@ -108,7 +111,7 @@ public final class ForgeCropXPClient implements ForgeCropXPNetwork.ClientReceive
     }
 
     private static ForgeCropXPConfigScreen currentConfigScreen() {
-        Screen screen = Minecraft.getInstance().gui.screen();
+        Screen screen = ScreenAccess.current(Minecraft.getInstance());
         return screen instanceof ForgeCropXPConfigScreen configScreen ? configScreen : null;
     }
 
