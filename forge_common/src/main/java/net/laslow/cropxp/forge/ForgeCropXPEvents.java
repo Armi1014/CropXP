@@ -52,7 +52,7 @@ public final class ForgeCropXPEvents {
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        if (!(event.getPlayer() instanceof ServerPlayer player) || isFakePlayer(player)) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || isFakePlayer(level, player)) {
             return;
         }
 
@@ -68,13 +68,14 @@ public final class ForgeCropXPEvents {
             player.isSpectator(),
             mature,
             false
-        ) || !CropXPCommon.rollChance(settings.chance(), () -> level.random.nextDouble())) {
+        )) {
             return;
         }
 
         BlockPos rewardPosition = ForgeCropSupport.canonicalPosition(state, event.getPos());
         String rewardKey = rewardKey(level.dimension(), rewardPosition);
-        if (deduplicator.claim(rewardKey, level.getGameTime())) {
+        if (deduplicator.rollOnce(rewardKey, level.getGameTime(),
+            settings.chance(), () -> level.random.nextDouble())) {
             int experience = CropXPCommon.randomCropXp(settings);
             if (player.isCreative()) {
                 // Forge's creative break path returns before BreakEvent's exp value is emitted.
@@ -90,11 +91,14 @@ public final class ForgeCropXPEvents {
         if (event.isCanceled() || event.getSide() != LogicalSide.SERVER || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        if (!(event.getEntity() instanceof ServerPlayer player) || isFakePlayer(player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || isFakePlayer(level, player)) {
             return;
         }
 
         CropXPConfig config = CropXPServices.config().currentView();
+        if (!config.enabled || !config.awardOnRightClick) {
+            return;
+        }
         BlockPos position = event.getPos().immutable();
         BlockState before = level.getBlockState(position);
         if (!ForgeCropSupport.isMature(before, config)) {
@@ -142,12 +146,13 @@ public final class ForgeCropXPEvents {
                 player.isSpectator(),
                 true,
                 true
-            ) || !CropXPCommon.rollChance(settings.chance(), () -> level.random.nextDouble())) {
+            )) {
                 continue;
             }
 
             String rewardKey = rewardKey(key.dimension(), key.position());
-            if (deduplicator.claim(rewardKey, level.getGameTime())) {
+            if (deduplicator.rollOnce(rewardKey, level.getGameTime(),
+                settings.chance(), () -> level.random.nextDouble())) {
                 ExperienceOrb.award(
                     level,
                     Vec3.atCenterOf(key.position()),
@@ -179,8 +184,9 @@ public final class ForgeCropXPEvents {
         return dimension.location() + ":" + position.asLong();
     }
 
-    private static boolean isFakePlayer(ServerPlayer player) {
-        return player.getClass().getName().equals("net.minecraftforge.common.util.FakePlayer");
+    private static boolean isFakePlayer(ServerLevel level, ServerPlayer player) {
+        // Compare by identity even when a machine copies its owner's UUID.
+        return level.getServer().getPlayerList().getPlayer(player.getUUID()) != player;
     }
 
     private record HarvestKey(ResourceKey<Level> dimension, BlockPos position) {

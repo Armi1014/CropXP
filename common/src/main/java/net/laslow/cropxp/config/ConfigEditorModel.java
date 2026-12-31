@@ -21,7 +21,12 @@ public final class ConfigEditorModel {
     }
 
     public static ConfigEditorModel fromSnapshot(CropXPConfigManager.Snapshot snapshot) {
-        CropXPConfig config = CropXPConfigCodec.parse(snapshot.json());
+        CropXPConfig config;
+        try {
+            config = CropXPConfigCodec.parse(snapshot.json());
+        } catch (JsonParseException exception) {
+            throw new IllegalArgumentException("Invalid server configuration: " + exception.getMessage(), exception);
+        }
         List<String> errors = CropXPConfigValidator.validate(config);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException("Invalid server configuration: " + String.join(" ", errors));
@@ -54,7 +59,21 @@ public final class ConfigEditorModel {
         return CropXPConfigCodec.compactOverrides(draft.crops);
     }
 
+    /** Validate against unsaved numeric fields without modifying the editor's draft. */
+    public static List<String> validateOverrides(String json, Integer minimum, Integer maximum) {
+        if (minimum == null || maximum == null) {
+            return List.of("Enter both XP limits.");
+        }
+        var preview = new CropXPConfig();
+        preview.xp = new CropXPConfig.XpRange(minimum, maximum);
+        return replaceOverrides(preview, json);
+    }
+
     public List<String> replaceOverrides(String json) {
+        return replaceOverrides(draft, json);
+    }
+
+    private static List<String> replaceOverrides(CropXPConfig draft, String json) {
         try {
             draft.crops = CropXPConfigCodec.parseOverrides(json);
             return CropXPConfigValidator.validate(draft);

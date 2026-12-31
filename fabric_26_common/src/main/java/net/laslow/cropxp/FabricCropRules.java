@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.laslow.cropxp.config.CropConfigEnvironment;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
@@ -17,6 +18,8 @@ public final class FabricCropRules {
     private static final Map<String, Map<String, String>> SPECIAL_CROPS = Map.of(
         "minecraft:nether_wart", Map.of("age", "3"),
         "minecraft:cocoa", Map.of("age", "2"),
+        "minecraft:melon_stem", Map.of("age", "7"),
+        "minecraft:pumpkin_stem", Map.of("age", "7"),
         "minecraft:sweet_berry_bush", Map.of("age", "2"),
         "minecraft:pitcher_crop", Map.of("age", "4"),
         "minecraft:cave_vines", Map.of("berries", "true"),
@@ -64,9 +67,7 @@ public final class FabricCropRules {
         List<String> errors = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         for (Map.Entry<String, CropXPConfig.CropOverride> entry : config.crops.entrySet()) {
-            Optional<Block> resolved = BuiltInRegistries.BLOCK.stream()
-                .filter(block -> BuiltInRegistries.BLOCK.getKey(block).toString().equals(entry.getKey()))
-                .findFirst();
+            Optional<Block> resolved = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(entry.getKey()));
             if (resolved.isEmpty()) {
                 warnings.add(entry.getKey() + " is unresolved and will remain inactive until its mod is installed.");
                 continue;

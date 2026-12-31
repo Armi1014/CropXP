@@ -25,18 +25,21 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 public final class NeoForgeGameplayEvents {
-    private HarvestDeduplicator deduplicator = new HarvestDeduplicator();
+    private final HarvestDeduplicator deduplicator = new HarvestDeduplicator();
+    private final Map<PendingKey, BreakBlockEvent> pendingBreaks = new LinkedHashMap<>();
     private final Map<PendingKey, PendingRightClick> pendingRightClicks = new LinkedHashMap<>();
 
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
-        deduplicator = new HarvestDeduplicator();
+        deduplicator.clear();
+        pendingBreaks.clear();
         pendingRightClicks.clear();
     }
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         deduplicator.clear();
+        pendingBreaks.clear();
         pendingRightClicks.clear();
     }
 
@@ -46,8 +49,7 @@ public final class NeoForgeGameplayEvents {
             return;
         }
 
-        Player player = event.getPlayer();
-        if (player instanceof FakePlayer) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer) {
             return;
         }
         CropXPConfig config = CropXPServices.config().currentView();
@@ -56,7 +58,10 @@ public final class NeoForgeGameplayEvents {
             return;
         }
 
-        award(level, player, NeoForgeCropRules.canonicalPosition(event.getState(), event.getPos()), config, evaluation, false);
+        // The break event is cancellable. Recheck both the final event and the block
+        // at tick end before issuing XP, including for creative-mode breaks.
+        BlockPos pos = NeoForgeCropRules.canonicalPosition(event.getState(), event.getPos());
+        pendingBreaks.put(new PendingKey(level.dimension().toString(), pos.asLong()), event);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
@@ -83,6 +88,20 @@ public final class NeoForgeGameplayEvents {
 
     @SubscribeEvent
     public void onServerTickPost(ServerTickEvent.Post event) {
+        for (var harvest : pendingBreaks.values()) {
+            if (harvest.isCanceled() || !(harvest.getLevel() instanceof ServerLevel level)
+                || level.getServer() != event.getServer() || !level.hasChunkAt(harvest.getPos())
+                || level.getBlockState(harvest.getPos()).equals(harvest.getState())) {
+                continue;
+            }
+            CropXPConfig config = CropXPServices.config().currentView();
+            var evaluation = NeoForgeCropRules.evaluate(harvest.getState(), config);
+            if (evaluation != null && evaluation.mature()) {
+                BlockPos pos = NeoForgeCropRules.canonicalPosition(harvest.getState(), harvest.getPos());
+                award(level, harvest.getPlayer(), pos, config, evaluation, false);
+            }
+        }
+        pendingBreaks.clear();
         if (pendingRightClicks.isEmpty()) {
             return;
         }
@@ -136,15 +155,9 @@ public final class NeoForgeGameplayEvents {
             return;
         }
 
-        if (!CropXPCommon.rollChance(
-            evaluation.settings().chance(),
-            ThreadLocalRandom.current()::nextDouble
-        )) {
-            return;
-        }
-
         String dedupeKey = level.dimension() + "|" + pos.asLong();
-        if (!deduplicator.claim(dedupeKey, level.getGameTime())) {
+        if (!deduplicator.rollOnce(dedupeKey, level.getGameTime(), evaluation.settings().chance(),
+            ThreadLocalRandom.current()::nextDouble)) {
             return;
         }
 

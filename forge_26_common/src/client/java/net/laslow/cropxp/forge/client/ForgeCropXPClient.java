@@ -42,12 +42,6 @@ public final class ForgeCropXPClient implements ForgeCropXPNetwork.ClientReceive
         }
     }
 
-    public void requestSnapshot() {
-        if (serverSupportsConfig()) {
-            ForgeCropXPNetwork.sendToServer(new ForgeCropXPNetwork.RequestPacket());
-        }
-    }
-
     public void save(long revision, String json) {
         if (!serverSupportsConfig()) {
             ForgeCropXPConfigScreen current = currentConfigScreen();

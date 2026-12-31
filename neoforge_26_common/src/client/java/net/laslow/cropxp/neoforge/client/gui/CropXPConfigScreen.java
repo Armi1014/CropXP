@@ -23,7 +23,6 @@ public final class CropXPConfigScreen extends Screen {
     private final Screen parent;
     private final boolean localMode;
     private ConfigEditorModel model = ConfigEditorModel.unavailable("Requesting the server configuration...");
-    private boolean requested;
     private String status = "Requesting the server configuration...";
 
     private EditBox minimumXp;
@@ -100,9 +99,6 @@ public final class CropXPConfigScreen extends Screen {
             .build());
 
         updateEditability();
-        if (!localMode) {
-            requestSnapshotIfNeeded();
-        }
     }
 
     private void addLabel(String text, int x, int y) {
@@ -118,19 +114,6 @@ public final class CropXPConfigScreen extends Screen {
     @Override
     public void onClose() {
         minecraft.gui.setScreen(parent);
-    }
-
-    private void requestSnapshotIfNeeded() {
-        if (requested) {
-            return;
-        }
-        requested = true;
-
-        if (Minecraft.getInstance().getConnection() == null) {
-            setUnavailable("Join a world or server to view the authoritative CropXP configuration.");
-        } else if (!NeoForgeClientTransport.requestConfig()) {
-            setUnavailable("This server does not expose the CropXP configuration channel.");
-        }
     }
 
     private void save() {
@@ -229,7 +212,6 @@ public final class CropXPConfigScreen extends Screen {
             status = snapshot.unavailableReason() == null
                 ? "Local configuration loaded. Changes apply to singleplayer worlds."
                 : snapshot.unavailableReason();
-            requested = true;
         } catch (RuntimeException exception) {
             setUnavailable("Could not load the local CropXP configuration: " + safeMessage(exception));
         }
@@ -253,7 +235,6 @@ public final class CropXPConfigScreen extends Screen {
                         ? "Singleplayer configuration loaded. You may edit and save."
                         : "Read-only. Edit config/cropxp.json on the dedicated server, then restart it."
                     : warnings.lines().findFirst().orElse("");
-            requested = true;
             rebuildWidgets();
         } catch (RuntimeException exception) {
             setUnavailable("The server sent an invalid CropXP configuration: " + safeMessage(exception));

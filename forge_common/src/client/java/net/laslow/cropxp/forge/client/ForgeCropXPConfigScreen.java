@@ -30,7 +30,6 @@ public final class ForgeCropXPConfigScreen extends Screen {
     private Button saveButton;
     private String status;
     private int statusColor = MUTED_TEXT_COLOR;
-    private boolean requestedSnapshot;
 
     public ForgeCropXPConfigScreen(Screen parent, ConfigEditorModel model, List<String> warnings) {
         this(parent, model, warnings, true);
@@ -43,6 +42,11 @@ public final class ForgeCropXPConfigScreen extends Screen {
         this.model = model;
         this.warnings = List.copyOf(warnings);
         this.status = model.unavailableReason();
+        if (status == null && !warnings.isEmpty()) {
+            status = warnings.get(0);
+        } else if (status == null && remoteMode && !model.canEdit()) {
+            status = "Read-only. Edit config/cropxp.json on the dedicated server, then restart it.";
+        }
     }
 
     @Override
@@ -112,11 +116,6 @@ public final class ForgeCropXPConfigScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
             .bounds(left + halfWidth + gap, buttonY, halfWidth, 20)
             .build());
-
-        if (remoteMode && !requestedSnapshot) {
-            requestedSnapshot = true;
-            ForgeCropXPClient.INSTANCE.requestSnapshot();
-        }
     }
 
     private EditBox numericField(int x, int y, int width, String value, boolean editable) {

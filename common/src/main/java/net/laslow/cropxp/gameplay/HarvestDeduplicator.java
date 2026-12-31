@@ -1,31 +1,32 @@
 package net.laslow.cropxp.gameplay;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.DoubleSupplier;
+import net.laslow.cropxp.CropXPCommon;
 
+/** One decision per dimension and crop position, including unsuccessful rolls. */
 public final class HarvestDeduplicator {
-    private final Map<String, Long> lastAwards = new HashMap<>();
+    private Set<String> current = new HashSet<>();
+    private Set<String> previous = Set.of();
+    private long tick;
+
+    public boolean rollOnce(String key, long gameTime, double chance, DoubleSupplier random) {
+        return claim(key, gameTime) && CropXPCommon.rollChance(chance, random);
+    }
 
     public synchronized boolean claim(String key, long gameTime) {
-        Long previous = lastAwards.get(key);
-        if (previous != null && gameTime >= previous && gameTime - previous <= 1L) {
-            return false;
+        if (gameTime != tick) {
+            previous = gameTime > tick && gameTime - tick == 1L ? current : Set.of();
+            current = new HashSet<>();
+            tick = gameTime;
         }
-        lastAwards.put(key, gameTime);
-        if (lastAwards.size() > 256) {
-            Iterator<Map.Entry<String, Long>> iterator = lastAwards.entrySet().iterator();
-            while (iterator.hasNext()) {
-                long recordedTime = iterator.next().getValue();
-                if (recordedTime > gameTime || gameTime - recordedTime > 20L) {
-                    iterator.remove();
-                }
-            }
-        }
-        return true;
+        // A rejected duplicate must not extend the window.
+        return !previous.contains(key) && current.add(key);
     }
 
     public synchronized void clear() {
-        lastAwards.clear();
+        current.clear();
+        previous = Set.of();
     }
 }

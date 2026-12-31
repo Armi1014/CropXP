@@ -24,6 +24,24 @@ public final class FabricConfigScreenController {
     );
     private static Screen requestedParent;
     private static Screen activeParent;
+    private static Runnable pendingError;
+
+    static void showPendingError() {
+        if (pendingError != null) {
+            Runnable show = pendingError;
+            pendingError = null;
+            show.run();
+        }
+    }
+
+    // Cloth closes the editor after running the save callback. Reopen the draft
+    // on the next client tick so errors are also visible from the title screen.
+    private static void localError(Screen parent, ConfigEditorModel model, String message) {
+        pendingError = () -> {
+            Minecraft client = Minecraft.getInstance();
+            client.gui.setScreen(build(parent, model, List.of("Save failed: " + message), true));
+        };
+    }
 
     private FabricConfigScreenController() {
     }
@@ -31,6 +49,7 @@ public final class FabricConfigScreenController {
     public static void clear() {
         requestedParent = null;
         activeParent = null;
+        pendingError = null;
     }
 
     public static Screen createRequestingScreen(Screen parent) {
@@ -126,19 +145,21 @@ public final class FabricConfigScreenController {
             .setDefaultValue(true)
             .setSaveConsumer(value -> draft.enabled = value)
             .build());
-        general.addEntry(entries.startIntField(Component.literal("Minimum XP"), draft.xp.min)
+        var minimum = entries.startIntField(Component.literal("Minimum XP"), draft.xp.min)
             .setDefaultValue(1)
             .setMin(1)
             .setMax(1_000)
             .setSaveConsumer(value -> draft.xp.min = value)
-            .build());
-        general.addEntry(entries.startIntField(Component.literal("Maximum XP"), draft.xp.max)
+            .build();
+        general.addEntry(minimum);
+        var maximum = entries.startIntField(Component.literal("Maximum XP"), draft.xp.max)
             .setDefaultValue(3)
             .setMin(1)
             .setMax(1_000)
-            .setErrorSupplier(value -> value < draft.xp.min ? Optional.of(Component.literal("Maximum XP cannot be below minimum XP.")) : Optional.empty())
+            .setErrorSupplier(value -> value != null && minimum.getValue() != null && value < minimum.getValue() ? Optional.of(Component.literal("Maximum XP cannot be below minimum XP.")) : Optional.empty())
             .setSaveConsumer(value -> draft.xp.max = value)
-            .build());
+            .build();
+        general.addEntry(maximum);
         general.addEntry(entries.startDoubleField(Component.literal("Reward chance (%)"), draft.chance * 100.0D)
             .setDefaultValue(100.0D)
             .setMin(0.0D)
@@ -170,7 +191,7 @@ public final class FabricConfigScreenController {
         crops.addEntry(entries.startStrField(Component.literal("Overrides JSON"), model.overridesJson())
             .setDefaultValue("{}")
             .setErrorSupplier(value -> {
-                List<String> errors = model.replaceOverrides(value);
+                List<String> errors = ConfigEditorModel.validateOverrides(value, minimum.getValue(), maximum.getValue());
                 return errors.isEmpty() ? Optional.empty() : Optional.of(Component.literal(errors.get(0)));
             })
             .setSaveConsumer(model::replaceOverrides)
@@ -185,13 +206,17 @@ public final class FabricConfigScreenController {
                 if (localMode) {
                     CropXPConfigManager.UpdateResult result = LOCAL.save(model.revision(), json);
                     if (!result.success()) {
-                        handleSaveResult(false, result.message());
+                        localError(parent, model, result.message());
                     }
                 } else {
                     FabricCropXPClientNetworking.sendUpdate(model.revision(), json);
                 }
             } catch (RuntimeException exception) {
-                handleSaveResult(false, exception.getMessage());
+                if (localMode) {
+                    localError(parent, model, exception.getMessage());
+                } else {
+                    handleSaveResult(false, exception.getMessage());
+                }
             }
         });
         return builder.build();

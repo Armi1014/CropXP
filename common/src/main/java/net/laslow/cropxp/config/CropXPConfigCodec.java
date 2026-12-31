@@ -2,10 +2,8 @@ package net.laslow.cropxp.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.LinkedHashMap;
@@ -23,10 +21,7 @@ public final class CropXPConfigCodec {
     }
 
     public static CropXPConfig parse(String json) throws JsonParseException {
-        JsonElement root = JsonParser.parseString(json);
-        if (!root.isJsonObject()) {
-            throw new JsonParseException("The CropXP configuration root must be a JSON object.");
-        }
+        JsonObject root = ConfigJsonReader.read(json, false);
         CropXPConfig config = GSON.fromJson(root, CropXPConfig.class);
         if (config == null) {
             throw new JsonParseException("The CropXP configuration is empty.");
@@ -47,10 +42,7 @@ public final class CropXPConfigCodec {
     }
 
     public static Map<String, CropXPConfig.CropOverride> parseOverrides(String json) throws JsonParseException {
-        JsonElement root = JsonParser.parseString(json);
-        if (!root.isJsonObject()) {
-            throw new JsonParseException("Crop overrides must be a JSON object keyed by block ID.");
-        }
+        JsonObject root = ConfigJsonReader.read(json, true);
         Map<String, CropXPConfig.CropOverride> result = GSON.fromJson(root, OVERRIDES_TYPE);
         return result == null ? new LinkedHashMap<>() : new LinkedHashMap<>(result);
     }

@@ -110,6 +110,28 @@ final class CropXPConfigTest {
     }
 
     @Test
+    void failedRollCannotBeRetriedByAnotherHarvestCallback() {
+        var dedup = new HarvestDeduplicator();
+        var rolls = new AtomicInteger();
+        assertFalse(dedup.rollOnce("world|1", 10, .5, () -> rolls.incrementAndGet()));
+        assertFalse(dedup.rollOnce("world|1", 10, .5, () -> 0));
+        assertFalse(dedup.rollOnce("world|1", 11, .5, () -> 0));
+        assertTrue(dedup.rollOnce("world|1", 12, .5, () -> 0));
+        assertEquals(1, rolls.get());
+        assertTrue(dedup.claim("other|1", 12));
+        assertTrue(dedup.claim("world|1", 15));
+        assertTrue(dedup.claim("world|1", 14));
+    }
+
+    @Test
+    void massHarvestKeepsOnlyTheCurrentAndPreviousTicks() {
+        var dedup = new HarvestDeduplicator();
+        for (int i = 0; i < 10_000; i++) assertTrue(dedup.claim("world|" + i, 5));
+        for (int i = 0; i < 10_000; i++) assertFalse(dedup.claim("world|" + i, 6));
+        for (int i = 0; i < 10_000; i++) assertTrue(dedup.claim("world|" + i, 7));
+    }
+
+    @Test
     void managerCreatesConfigAndRejectsStaleRevision() throws Exception {
         Path path = temporaryDirectory.resolve("config").resolve("cropxp.json");
         CropXPConfigManager manager = new CropXPConfigManager(path, CropConfigEnvironment.NONE, ignored -> { });
@@ -177,6 +199,15 @@ final class CropXPConfigTest {
         assertEquals(before.revision(), manager.snapshot(true).revision());
         assertEquals(diskBefore, Files.readString(path, StandardCharsets.UTF_8));
         assertEquals(1, manager.current().xp.min);
+    }
+
+    @Test
+    void overridePreviewUsesLiveLimitsAndDoesNotMutateDraft() {
+        String json = "{\"minecraft:wheat\":{\"xpMin\":4}}";
+        assertTrue(ConfigEditorModel.validateOverrides(json, 5, 8).isEmpty());
+        assertFalse(ConfigEditorModel.validateOverrides(json, 1, 3).isEmpty());
+        assertFalse(ConfigEditorModel.validateOverrides("{}", 8, 3).isEmpty());
+        assertFalse(ConfigEditorModel.validateOverrides("{}", null, 3).isEmpty());
     }
 
     @Test

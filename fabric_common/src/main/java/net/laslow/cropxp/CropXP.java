@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -70,16 +71,23 @@ public final class CropXP implements ModInitializer {
             if (!(world instanceof ServerWorld serverWorld)) {
                 return;
             }
-            award(serverWorld, player, pos, state, false);
+            if (!(player instanceof FakePlayer)) {
+                award(serverWorld, player, pos, state, false);
+            }
         });
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (!(world instanceof ServerWorld serverWorld) || !(player instanceof ServerPlayerEntity serverPlayer)) {
+            if (!(world instanceof ServerWorld serverWorld) || !(player instanceof ServerPlayerEntity serverPlayer)
+                || player instanceof FakePlayer) {
                 return ActionResult.PASS;
             }
             BlockPos pos = hitResult.getBlockPos().toImmutable();
+            CropXPConfig config = CropXPServices.config().currentView();
+            if (!config.enabled || !config.awardOnRightClick) {
+                return ActionResult.PASS;
+            }
             var before = serverWorld.getBlockState(pos);
-            if (!FabricCropRules.isMature(before, CropXPServices.config().currentView())) {
+            if (!FabricCropRules.isMature(before, config)) {
                 return ActionResult.PASS;
             }
             String key = harvestKey(serverWorld, FabricCropRules.canonicalPos(before, pos));
@@ -108,7 +116,7 @@ public final class CropXP implements ModInitializer {
 
     private static void award(ServerWorld world, net.minecraft.entity.player.PlayerEntity player, BlockPos pos, net.minecraft.block.BlockState state, boolean rightClick) {
         CropXPConfig config = CropXPServices.config().currentView();
-        if (!FabricCropRules.isMature(state, config)) {
+        if (!config.enabled || !FabricCropRules.isMature(state, config)) {
             return;
         }
         String blockId = FabricCropRules.blockId(state);
@@ -120,12 +128,12 @@ public final class CropXP implements ModInitializer {
             player.isSpectator(),
             true,
             rightClick
-        ) || !CropXPCommon.rollChance(settings.chance(), () -> world.getRandom().nextDouble())) {
+        )) {
             return;
         }
         BlockPos canonicalPos = FabricCropRules.canonicalPos(state, pos);
         String key = harvestKey(world, canonicalPos);
-        if (!DEDUPLICATOR.claim(key, world.getTime())) {
+        if (!DEDUPLICATOR.rollOnce(key, world.getTime(), settings.chance(), () -> world.getRandom().nextDouble())) {
             return;
         }
         ExperienceOrbEntity.spawn(world, Vec3d.ofCenter(canonicalPos), CropXPCommon.randomCropXp(settings));

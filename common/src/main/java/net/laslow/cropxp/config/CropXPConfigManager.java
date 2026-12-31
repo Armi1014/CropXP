@@ -1,6 +1,5 @@
 package net.laslow.cropxp.config;
 
-import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -20,6 +19,9 @@ public final class CropXPConfigManager {
     private static final int MAX_WARNING_COUNT = 32;
     private static final int MAX_WARNING_CHARACTERS = 512;
     private static final int MAX_STATUS_CHARACTERS = 4_096;
+    // The title-screen editor and the integrated server may have separate managers.
+    private static final Object DISK_LOCK = new Object();
+    private String loadedJson;
     private final Path path;
     private final CropConfigEnvironment environment;
     private final Consumer<String> warningLogger;
@@ -35,17 +37,27 @@ public final class CropXPConfigManager {
     }
 
     public synchronized void load() {
-        if (!Files.exists(path)) {
+        synchronized (DISK_LOCK) {
+            loadFromDisk();
+        }
+    }
+
+    private void loadFromDisk() {
+        if (Files.notExists(path)) {
             CropXPConfig defaults = new CropXPConfig();
             Validation validation = validate(defaults);
+            String json = CropXPConfigCodec.toJson(defaults);
+            try {
+                writeFile(path, json, false);
+            } catch (IOException exception) {
+                rejectDiskFile("Could not create configuration: " + safeMessage(exception));
+                return;
+            }
+            loadedJson = json;
             current = defaults;
+            revision++;
             warnings = validation.warnings();
             diskBlockReason = null;
-            try {
-                writeAtomic(CropXPConfigCodec.toJson(defaults));
-            } catch (IOException exception) {
-                warningLogger.accept("Could not create " + path + ": " + exception.getMessage());
-            }
             logWarnings(warnings);
             return;
         }
@@ -63,6 +75,7 @@ public final class CropXPConfigManager {
                 rejectDiskFile(summarize(validation.errors(), MAX_STATUS_CHARACTERS));
                 return;
             }
+            loadedJson = json;
             current = candidate;
             warnings = validation.warnings();
             diskBlockReason = null;
@@ -113,7 +126,17 @@ public final class CropXPConfigManager {
 
         String canonicalJson = CropXPConfigCodec.toJson(candidate);
         try {
-            writeAtomic(canonicalJson);
+            synchronized (DISK_LOCK) {
+                if (loadedJson == null || !Files.isRegularFile(path)
+                    || Files.size(path) > CropXPCommon.MAX_CONFIG_BYTES
+                    || !loadedJson.equals(Files.readString(path, StandardCharsets.UTF_8))) {
+                    return UpdateResult.failure(revision, "Configuration changed on disk. Reopen the screen and try again.");
+                }
+                // Back up exactly the validated revision, never an unchecked external edit.
+                writeFile(backupPath(), loadedJson, true);
+                writeFile(path, canonicalJson, true);
+                loadedJson = canonicalJson;
+            }
         } catch (IOException exception) {
             return UpdateResult.failure(revision, "Could not save configuration: " + safeMessage(exception));
         }
@@ -131,7 +154,7 @@ public final class CropXPConfigManager {
 
     private Validation validate(CropXPConfig config) {
         List<String> errors = new ArrayList<>(CropXPConfigValidator.validate(config));
-        if (CropXPConfigCodec.toJson(config).getBytes(StandardCharsets.UTF_8).length > CropXPCommon.MAX_CONFIG_BYTES) {
+        if (errors.isEmpty() && CropXPConfigCodec.toJson(config).getBytes(StandardCharsets.UTF_8).length > CropXPCommon.MAX_CONFIG_BYTES) {
             errors.add("Canonical configuration exceeds " + CropXPCommon.MAX_CONFIG_BYTES + " bytes.");
         }
         List<String> environmentWarnings = new ArrayList<>();
@@ -150,7 +173,7 @@ public final class CropXPConfigManager {
         warningLogger.accept("Leaving invalid CropXP configuration untouched at " + path + ": " + diskBlockReason);
     }
 
-    private void writeAtomic(String json) throws IOException {
+    private static void writeFile(Path path, String json, boolean replace) throws IOException {
         Path parent = path.toAbsolutePath().getParent();
         if (parent == null) {
             throw new IOException("Configuration path has no parent directory.");
@@ -166,8 +189,10 @@ public final class CropXPConfigManager {
                 }
                 channel.force(true);
             }
-            if (Files.exists(path)) {
-                Files.copy(path, backupPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+            if (!replace) {
+                // Initial creation must never replace a file created concurrently.
+                Files.move(temporary, path);
+                return;
             }
             try {
                 Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

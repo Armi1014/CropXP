@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.PitcherCropBlock;
+import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -45,6 +46,9 @@ public final class ForgeCropSupport {
         if (state.getBlock() instanceof PitcherCropBlock) {
             return state.getValue(PitcherCropBlock.AGE) >= PitcherCropBlock.MAX_AGE;
         }
+        if (state.getBlock() instanceof StemBlock) {
+            return state.getValue(StemBlock.AGE) >= StemBlock.MAX_AGE;
+        }
         return CaveVines.hasGlowBerries(state);
     }
 
@@ -53,6 +57,7 @@ public final class ForgeCropSupport {
             || state.getBlock() instanceof NetherWartBlock
             || state.getBlock() instanceof CocoaBlock
             || state.getBlock() instanceof SweetBerryBushBlock
+            || state.getBlock() instanceof StemBlock
             || state.getBlock() instanceof PitcherCropBlock
             || state.hasProperty(CaveVines.BERRIES);
     }

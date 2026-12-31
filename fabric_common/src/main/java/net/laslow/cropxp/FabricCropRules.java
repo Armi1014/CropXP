@@ -3,7 +3,6 @@ package net.laslow.cropxp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import net.laslow.cropxp.config.CropConfigEnvironment;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.minecraft.block.Block;
@@ -11,12 +10,15 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.CropBlock;
 import net.minecraft.registry.Registries;
 import net.minecraft.state.property.Property;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 public final class FabricCropRules {
     private static final Map<String, Map<String, String>> SPECIAL_CROPS = Map.of(
         "minecraft:nether_wart", Map.of("age", "3"),
         "minecraft:cocoa", Map.of("age", "2"),
+        "minecraft:melon_stem", Map.of("age", "7"),
+        "minecraft:pumpkin_stem", Map.of("age", "7"),
         "minecraft:sweet_berry_bush", Map.of("age", "2"),
         "minecraft:pitcher_crop", Map.of("age", "4"),
         "minecraft:cave_vines", Map.of("berries", "true"),
@@ -64,18 +66,17 @@ public final class FabricCropRules {
         List<String> errors = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         for (Map.Entry<String, CropXPConfig.CropOverride> entry : config.crops.entrySet()) {
-            Optional<Block> resolved = Registries.BLOCK.stream()
-                .filter(block -> Registries.BLOCK.getId(block).toString().equals(entry.getKey()))
-                .findFirst();
-            if (resolved.isEmpty()) {
+            Identifier id = Identifier.tryParse(entry.getKey());
+            if (id == null || !Registries.BLOCK.containsId(id)) {
                 warnings.add(entry.getKey() + " is unresolved and will remain inactive until its mod is installed.");
                 continue;
             }
+            Block resolved = Registries.BLOCK.get(id);
             CropXPConfig.CropOverride override = entry.getValue();
             Map<String, String> matureState = override.matureState;
             if (matureState != null && !matureState.isEmpty()) {
-                validateState(entry.getKey(), resolved.get().getDefaultState(), matureState, errors);
-            } else if (!(resolved.get() instanceof CropBlock) && !SPECIAL_CROPS.containsKey(entry.getKey())) {
+                validateState(entry.getKey(), resolved.getDefaultState(), matureState, errors);
+            } else if (!(resolved instanceof CropBlock) && !SPECIAL_CROPS.containsKey(entry.getKey())) {
                 warnings.add(entry.getKey() + " has no matureState and is not an automatically recognized crop, so it is inactive.");
             }
         }
