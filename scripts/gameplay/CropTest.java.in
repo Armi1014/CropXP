@@ -1,0 +1,128 @@
+package net.laslow.cropxp;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.Executor;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import net.laslow.cropxp.gameplay.HarvestStats;
+import net.minecraft.server.MinecraftServer;
+@IMPORTS@
+
+/** Compiled only in the disposable integration build. Runs on the integrated server. */
+public final class CropTest {
+    private static int tick;
+    private static boolean done;
+
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new AssertionError(message);
+    }
+
+    private static void command(MinecraftServer server, String command) throws Exception {
+        @COMMAND@
+    }
+
+    public static void tick(MinecraftServer server) {
+        if (done || @PLAYERS@.isEmpty()) return;
+        try {
+            var player = @PLAYERS@.get(0);
+            var world = @WORLD@;
+            var id = player.@UUID@();
+            var config = CropXPServices.config();
+            var pos = player.@POS@();
+            var wheat = (CropBlock) Blocks.WHEAT;
+            var ripe = wheat.@AGE@(7);
+            switch (++tick) {
+                case 30 -> {
+                    check(!player.isCreative() && !player.isSpectator(), "Expected survival");
+                    check(player.totalExperience == 0, "Unexpected initial XP");
+                    check(HarvestStats.totals(id).crops() == 0, "Expected fresh player");
+                    command(server, "cropxp debug");
+                    Files.writeString(config.path(), "{\"xp\":{\"min\":3,\"max\":3}}");
+                    command(server, "cropxp reload");
+                    check(config.current().xp.min == 3, "Reload failed");
+                    Files.writeString(config.path(), "{broken");
+                    command(server, "cropxp reload");
+                    check(config.current().xp.min == 3 && Files.readString(config.path()).equals("{broken"),
+                        "Invalid reload changed settings");
+                    Files.writeString(config.path(), "{\"xp\":{\"min\":3,\"max\":3}}");
+                    command(server, "cropxp reload");
+                    world.@SET@(pos.@DOWN@(), Blocks.FARMLAND.@DEFAULT@(), 2);
+                    world.@SET@(pos, wheat.@AGE@(1), 2);
+                    check(player.@BREAK@(pos), "Immature crop not broken");
+                }
+                case 40 -> {
+                    check(HarvestStats.totals(id).crops() == 0 && player.totalExperience == 0, "Immature reward");
+                    for (int i = 0; i < 2; i++) {
+                        world.@SET@(pos, ripe, 2);
+                        check(player.@BREAK@(pos) && world.getBlockState(pos).isAir(), "Break failed");
+                    }
+                }
+                case 70 -> {
+                    check(HarvestStats.totals(id).equals(new HarvestStats.Totals(1, 3)),
+                        "Duplicate or missing harvest " + HarvestStats.totals(id));
+                    check(player.totalExperience == 3, "Expected 3 XP after repeated break, got " + player.totalExperience);
+                    world.@SET@(pos.@DOWN@(), Blocks.DIRT.@DEFAULT@(), 2);
+                    var berries = Blocks.SWEET_BERRY_BUSH.@DEFAULT@().@WITH@(SweetBerryBushBlock.AGE, 3);
+                    world.@SET@(pos, berries, 2);
+                    var hit = new BlockHitResult(@CENTER@(pos), Direction.UP, pos, false);
+                    player.@USE@(player, world, player.@STACK@(), @HAND@.MAIN_HAND, hit);
+                    check(world.getBlockState(pos).@GET@(SweetBerryBushBlock.AGE) == 1, "Berry pick failed");
+                }
+                case 100 -> {
+                    check(player.totalExperience == 6, "Expected 6 XP after berry pick, got " + player.totalExperience);
+                    check(HarvestStats.totals(id).equals(new HarvestStats.Totals(2, 6)), "Wrong berry stats");
+                    Files.writeString(config.path(), "{\"chance\":0}");
+                    command(server, "cropxp reload");
+                    world.@SET@(pos.@DOWN@(), Blocks.FARMLAND.@DEFAULT@(), 2);
+                    world.@SET@(pos, ripe, 2);
+                    check(player.@BREAK@(pos), "Zero-chance break failed");
+                }
+                case 120 -> {
+                    check(player.totalExperience == 6 && HarvestStats.totals(id).equals(new HarvestStats.Totals(3, 6)),
+                        "Zero-chance stats incorrect " + HarvestStats.totals(id));
+                    command(server, "cropxp stats");
+                    System.out.println("CROPXP_HARVEST_OK " + id + " 3 6");
+                }
+                @SCREENSHOT@
+                case 150 -> {
+                    done = true;
+                    command(server, "cropxp config");
+                    checkScreen(0);
+                }
+            }
+        } catch (Throwable error) {
+            fail(error);
+        }
+    }
+
+    // The configuration screen may pause the server. Check it on the render thread.
+    private static void checkScreen(int tries) {
+        CompletableFuture.delayedExecutor(500, TimeUnit.MILLISECONDS).execute(() -> {
+            try {
+                Class<?> type = Class.forName("@CLIENT@");
+                Executor client = (Executor) type.getMethod("getInstance").invoke(null);
+                client.execute(() -> {
+                    try {
+                        Object screen = @SCREEN@;
+                        String name = screen == null ? "" : screen.getClass().getName();
+                        if (!name.contains("clothconfig") && !name.contains("CropXPConfigScreen")) {
+                            check(tries < 16, "Settings screen missing: " + name);
+                            checkScreen(tries + 1);
+                            return;
+                        }
+                        System.out.println("CROPXP_SCREEN_OK " + name);
+                        type.getMethod("@STOP@").invoke(client);
+                    } catch (Throwable e) { fail(e); }
+                });
+            } catch (Throwable e) { fail(e); }
+        });
+    }
+
+    private static void fail(Throwable error) {
+        error.printStackTrace();
+        System.err.println("CROPXP_TEST_FAILED " + error);
+        done = true;
+        CompletableFuture.runAsync(() -> System.exit(1));
+    }
+}

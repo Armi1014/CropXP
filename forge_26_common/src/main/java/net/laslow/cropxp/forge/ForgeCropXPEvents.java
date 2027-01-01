@@ -4,11 +4,13 @@ import com.mojang.brigadier.Command;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.laslow.cropxp.AdminCommands;
 import net.laslow.cropxp.CropXP;
 import net.laslow.cropxp.CropXPCommon;
 import net.laslow.cropxp.CropXPServices;
 import net.laslow.cropxp.config.CropXPConfig;
 import net.laslow.cropxp.gameplay.HarvestDeduplicator;
+import net.laslow.cropxp.gameplay.HarvestStats;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -16,6 +18,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,12 +51,14 @@ public final class ForgeCropXPEvents {
     }
 
     private void onServerAboutToStart(ServerAboutToStartEvent event) {
+        HarvestStats.start(event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
         deduplicator.clear();
         pendingRightClicks.clear();
         CropXP.initializeServerConfig();
     }
 
     private void onServerStopped(ServerStoppedEvent event) {
+        HarvestStats.stop();
         deduplicator.clear();
         pendingRightClicks.clear();
     }
@@ -72,9 +78,9 @@ public final class ForgeCropXPEvents {
             return;
         }
         BlockPos rewardPosition = ForgeCropSupport.canonicalPosition(state, event.getPos());
-        if (deduplicator.rollOnce(rewardKey(level.dimension(), rewardPosition), level.getGameTime(),
-            settings.chance(), () -> level.getRandom().nextDouble())) {
-            int experience = CropXPCommon.randomCropXp(settings);
+        int experience = HarvestStats.reward(deduplicator, rewardKey(level.dimension(), rewardPosition),
+            level.getGameTime(), player.getUUID(), settings, () -> level.getRandom().nextDouble());
+        if (experience > 0) {
             if (player.isCreative()) {
                 ExperienceOrb.award(level, Vec3.atCenterOf(rewardPosition), experience);
             } else {
@@ -104,6 +110,7 @@ public final class ForgeCropXPEvents {
     }
 
     private void onServerTick(TickEvent.ServerTickEvent.Post event) {
+        HarvestStats.tick();
         if (pendingRightClicks.isEmpty()) {
             return;
         }
@@ -127,15 +134,27 @@ public final class ForgeCropXPEvents {
             if (!CropXPCommon.isEligible(harvest.config(), settings, player.isCreative(), player.isSpectator(), true, true)) {
                 continue;
             }
-            if (deduplicator.rollOnce(rewardKey(key.dimension(), key.position()), level.getGameTime(),
-                settings.chance(), () -> level.getRandom().nextDouble())) {
-                ExperienceOrb.award(level, Vec3.atCenterOf(key.position()), CropXPCommon.randomCropXp(settings));
+            int experience = HarvestStats.reward(deduplicator, rewardKey(key.dimension(), key.position()),
+                level.getGameTime(), player.getUUID(), settings, () -> level.getRandom().nextDouble());
+            if (experience > 0) {
+                ExperienceOrb.award(level, Vec3.atCenterOf(key.position()), experience);
             }
         }
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(CropXPCommon.MOD_ID)
+        event.getDispatcher().register(AdminCommands.attach(Commands.literal(CropXPCommon.MOD_ID),
+            Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_OWNER)),
+                (source, message) -> source.sendSuccess(() -> Component.literal(message), false),
+                (source, message) -> source.sendFailure(Component.literal(message)))
+            .then(Commands.literal("stats").executes(context -> {
+                var player = context.getSource().getPlayerOrException();
+                var panel = Component.empty();
+                HarvestStats.render(player.getUUID(), (color, part) ->
+                    panel.append(Component.literal(part).withStyle(net.minecraft.ChatFormatting.valueOf(color.name()))));
+                player.sendSystemMessage(panel);
+                return 1;
+            }))
             .then(Commands.literal("config").executes(context -> {
                 ServerPlayer player = context.getSource().getPlayerOrException();
                 if (!ForgeCropXPNetwork.canSendTo(player)) {

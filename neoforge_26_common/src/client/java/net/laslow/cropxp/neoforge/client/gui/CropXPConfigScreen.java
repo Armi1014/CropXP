@@ -234,7 +234,7 @@ public final class CropXPConfigScreen extends Screen {
                 : warnings == null || warnings.isBlank()
                     ? canEdit
                         ? "Singleplayer configuration loaded. You may edit and save."
-                        : "Read-only. Edit config/cropxp.json on the dedicated server, then restart it."
+                        : "Read-only. Edit config/cropxp.json on the dedicated server, then run /cropxp reload."
                     : warnings.lines().findFirst().orElse("");
             rebuildWidgets();
         } catch (RuntimeException exception) {

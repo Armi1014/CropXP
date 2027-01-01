@@ -42,6 +42,28 @@ public final class CropXPConfigManager {
         }
     }
 
+    /** A manual reload must not silently replace a missing file with defaults. */
+    public synchronized boolean reload() {
+        synchronized (DISK_LOCK) {
+            if (Files.notExists(path)) {
+                rejectDiskFile("Missing cropxp.json. Restore the file before reloading.");
+                return false;
+            }
+            readExistingFile();
+            return diskBlockReason == null;
+        }
+    }
+
+    public synchronized String diagnostics() {
+        return "CropXP | " + (current.enabled ? "enabled" : "disabled")
+            + " | XP " + current.xp.min + "-" + current.xp.max
+            + " at " + java.math.BigDecimal.valueOf(current.chance).movePointRight(2).stripTrailingZeros().toPlainString() + "%"
+            + " | break=" + current.awardOnBreak + ", right-click=" + current.awardOnRightClick
+            + ", creative=" + current.allowCreative + ", auto-detect=" + current.automaticCropBlockDetection
+            + " | overrides=" + current.crops.size() + ", warnings=" + warnings.size()
+            + " | revision=" + revision + (diskBlockReason == null ? "" : " | last read failed, check server log");
+    }
+
     private void loadFromDisk() {
         if (Files.notExists(path)) {
             CropXPConfig defaults = new CropXPConfig();
@@ -62,6 +84,10 @@ public final class CropXPConfigManager {
             return;
         }
 
+        readExistingFile();
+    }
+
+    private void readExistingFile() {
         try {
             long size = Files.size(path);
             if (size > CropXPCommon.MAX_CONFIG_BYTES) {

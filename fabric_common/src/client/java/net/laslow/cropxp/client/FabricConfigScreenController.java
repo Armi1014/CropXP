@@ -134,7 +134,7 @@ public final class FabricConfigScreenController {
             general.addEntry(entries.startTextDescription(Text.literal(model.unavailableReason())).build());
         } else if (!model.canEdit()) {
             general.addEntry(entries.startTextDescription(Text.literal(
-                "Read-only on dedicated servers. Edit config/cropxp.json on the server, then restart it."
+                "Read-only on dedicated servers. Edit config/cropxp.json on the server, then run /cropxp reload."
             )).build());
         }
         for (String warning : warnings) {

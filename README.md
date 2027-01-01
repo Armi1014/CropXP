@@ -2,7 +2,13 @@
 
 [![Build and test](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml/badge.svg)](https://github.com/Armi1014/CropXP/actions/workflows/ci.yml)
 
-CropXP awards configurable experience when players harvest mature vanilla or modded crops. Version 1.1.2 is server-authoritative and supports Fabric, Forge, and NeoForge without requiring every connecting client to install the mod.
+**Grow wheat. Pick berries. Earn XP.** A ripe crop drops 1–3 XP by default. Pick it early and you get none. Change the rewards per crop, or keep the defaults and start farming.
+
+[![CropXP farm at golden hour, with wheat fields and a windmill](docs/media/01-cropxp.jpg)](docs/GALLERY.md)
+
+Install CropXP in singleplayer or on a server. Players can earn XP without installing the mod on their clients. Choose one file for your Minecraft version and loader. Fabric also needs Fabric API and Cloth Config.
+
+**Latest release** [1.1.2](https://github.com/Armi1014/CropXP/releases/tag/v1.1.2) · **Development** 1.2.0-dev · [Gallery](docs/GALLERY.md) · [Developer guide](BUILD_NOTES.md)
 
 [Download on Modrinth](https://modrinth.com/mod/agricultureplus) · [Report a bug or request a feature](https://github.com/Armi1014/CropXP/issues)
 
@@ -39,7 +45,7 @@ Minecraft 1.20.1 uses NeoForge 47.1.106. This loader still uses Forge's API and 
 
 The 26.2 and 26.4.1 NeoForge builds target NeoForge 26.2.0.54-beta and 26.4.1.8-beta respectively. Use the exact Minecraft version listed on the file.
 
-Release files follow `cropxp-<loader>-<minecraft>-<version>.jar`, for example `cropxp-fabric-26.3-1.1.2.jar`. The in-game version is `1.1.2`. Modrinth displays `1.1.2 | Fabric 26.3` and uses `1.1.2-fabric-26.3` as the unique version number for updates and duplicate detection.
+Release files follow `cropxp-<loader>-<minecraft>-<version>.jar`, for example `cropxp-fabric-26.3-1.1.2.jar`. For that release, the in-game version is `1.1.2`. Modrinth displays `1.1.2 | Fabric 26.3` and uses `1.1.2-fabric-26.3` as the unique version number for updates and duplicate detection.
 
 ## Issues and feedback
 
@@ -105,18 +111,35 @@ Global and override XP values must be 1–1000, and minimum XP cannot exceed max
 
 Use JSON booleans and numbers for the switches, XP limits and chances. State property values must be strings. Unknown or repeated keys and incorrect types are rejected to prevent a typo from silently changing rewards. Omitted settings use defaults.
 
-Saves use a temporary file and atomic replacement where supported. They preserve the previous valid file as `cropxp.json.bak`. If the file changes or disappears while the editor is open, the save is rejected. Reopen the local editor to load the latest settings. Restart the world or server to reload a manual edit made outside the game. If the existing file is malformed, CropXP leaves it untouched, runs with the last valid configuration or defaults, and disables GUI saving until the file is repaired.
+Saves use a temporary file and atomic replacement where supported. They preserve the previous valid file as `cropxp.json.bak`. If the file changes or disappears while the editor is open, the save is rejected. Reopen the local editor to load the latest settings. On 1.1.2, restart the world or server after a manual edit. In 1.2.0-dev use `/cropxp reload`. If the existing file is malformed, CropXP leaves it untouched, runs with the last valid configuration or defaults, and disables GUI saving until the file is repaired.
 
 ## Configuration screens
 
 The loader's **Mods → CropXP → Config** button edits this installation's local `config/cropxp.json` at any time, including from the title screen or while connected to another server. Local changes apply immediately to a running singleplayer world and otherwise apply the next time a singleplayer world starts.
 
-Run `/cropxp config` while connected to inspect the active world's authoritative settings. In singleplayer, the world owner can also save through that screen. On a dedicated server it is read-only: the server owner edits `config/cropxp.json` on the server and restarts it to apply changes.
+Run `/cropxp config` while connected to inspect the active world's authoritative settings. In singleplayer, the world owner can also save through that screen. On a dedicated server it is read-only: the server owner edits `config/cropxp.json` on the server.
 
 - Fabric opens the Cloth Config editor. `/cropxp config` works without Mod Menu; when Mod Menu is installed, its Configure button edits the local configuration from any screen.
 - Forge and NeoForge expose `Mods → CropXP → Config` through native configuration-screen hooks and edit the local configuration from any screen.
 - The Mods-screen editor never changes a dedicated server's settings. `/cropxp config` shows the connected server's effective settings read-only.
 - A client without CropXP receives a chat explanation when it tries to use the command. Such clients can still join and receive server-side CropXP gameplay.
+
+## Harvest stats (1.2.0-dev)
+
+Use `/cropxp stats` to see your harvest count and the XP dropped for you in this world. The compact chat panel works without operator permissions or a client mod. A mature, eligible harvest counts even if the chance roll gives no XP. Picking up another player's XP does not change your total.
+
+The server saves changed totals to `<world>/data/cropxp/<uuid>.txt` every 1,200 ticks and on clean shutdown. Back up this folder with the world. Counting starts when the feature is installed.
+
+## Admin commands (1.2.0-dev)
+
+Use these from the server console (omit the slash) or as a player with owner permissions (level 4). The client does not need CropXP for these commands. On singleplayer, enable commands to use them.
+
+| Command | Result |
+| --- | --- |
+| `/cropxp reload` | Read and validate `config/cropxp.json` immediately. A failed reload leaves rewards unchanged and writes the reason to the server log. Correct the file, reload, then reopen any old settings screen. |
+| `/cropxp debug` | Show effective global XP, chance, harvest methods, Creative mode, automatic crop detection, override and warning counts, and the active revision. This command only reads memory. |
+
+Players can still use `/cropxp config` with CropXP installed locally. This command has separate editing permissions.
 
 ## Build and test
 
@@ -166,30 +189,9 @@ Loader-specific `runServer` tasks are also available. Development servers stop a
 4. Run both aggregate builds above. The manifest drives project inclusion, source selection, build and clean tasks, client shortcuts, CI builds and publication order. The existing CI jobs cover additions to either family automatically.
 5. Launch the new client and a dedicated server. Check mature and immature crops, berry picking, stems, cancelled breaks, automated harvests, XP chance limits, the config UI and a client without CropXP. Test the actual release JAR against each game version before listing it. Update the support table and changelog.
 
-## Modrinth publication
+## Release preparation
 
-`Publish-Modrinth.ps1` publishes the complete release matrix from `gradle/targets.json` for the version supplied with `-ReleaseVersion`. It performs both clean builds, updates the project to CC0-1.0/client-optional/server-required, and checks live version numbers before every upload. It stops at the first failure, reports the exact partial state, and supports safe resumed publishing.
-
-Set the first line of the changelog to `# CropXP <release version>`. Dry-run the complete payload first:
-
-```powershell
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2 -DryRun
-```
-
-After a partial publication, use resume mode so versions already visible on Modrinth are skipped:
-
-```powershell
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2 -DryRun -Resume
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2 -Resume
-```
-
-Live publication:
-
-```powershell
-.\Publish-Modrinth.ps1 -ReleaseVersion 1.1.2
-```
-
-The token is read from `MODRINTH_TOKEN`, the temporary `%USERPROFILE%\.codex\modrinth-token.tmp`, or the Windows DPAPI-encrypted `%USERPROFILE%\.codex\modrinth-token.dpapi`; it is never stored in the project.
+Run `./Publish-Modrinth.ps1 -ReleaseVersion 1.2.0-dev -PrepareOnly` from PowerShell 7 with both build JDKs configured. It creates a local set of verified JARs and checksums without publishing. See the [release guide](BUILD_NOTES.md#release-process) for the combined GitHub and Modrinth procedure, resume checks and the manual Modrinth workflow. [CurseForge listing materials](docs/curseforge/README.md) are separate.
 
 ## GitHub Actions
 
